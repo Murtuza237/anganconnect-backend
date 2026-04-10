@@ -74,16 +74,16 @@ async function seed() {
     const f3Id = generateId();
 
     await Family.create([
-      // Gramin Families
-      { _id: f1Id, headName: 'Ramesh Kumawat', mobile: '9876543210', address: 'Near Temple', village: 'Mangrola', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 3 },
-      { _id: f2Id, headName: 'Suresh Sharma', mobile: '9876543211', address: 'Main Road', village: 'Mangrola', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 2 },
-      { _id: f3Id, headName: 'Raju Verma', mobile: null, address: 'Back st', village: 'Mangrola', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 3 },
-      { _id: generateId(), headName: 'Anil Yadav', mobile: '9876543213', address: 'Gram', village: 'Gram Semdiya', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 2 },
+      // Gramin Families — coordinates scattered around Mangrola / Mahidpur area (~23.47°N, 75.65°E)
+      { _id: f1Id, headName: 'Ramesh Kumawat', mobile: '9876543210', address: 'Near Temple', village: 'Mangrola', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 3, latitude: 23.4712, longitude: 75.6523 },
+      { _id: f2Id, headName: 'Suresh Sharma', mobile: '9876543211', address: 'Main Road', village: 'Mangrola', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 2, latitude: 23.4698, longitude: 75.6541 },
+      { _id: f3Id, headName: 'Raju Verma', mobile: null, address: 'Back st', village: 'Mangrola', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 3, latitude: 23.4725, longitude: 75.6489 },
+      { _id: generateId(), headName: 'Anil Yadav', mobile: '9876543213', address: 'Gram', village: 'Gram Semdiya', tehsil: 'Mahidpur', awcCode: graminWorker.awcCode, memberCount: 2, latitude: 23.4780, longitude: 75.6610 },
       
-      // Sheri Families
-      { _id: generateId(), headName: 'Vikram Rathore', mobile: '9876543212', address: 'Plot 42', ward: 'Ward 5', city: 'Ujjain', awcCode: sheriWorker.awcCode, memberCount: 4 },
-      { _id: generateId(), headName: 'Sunil Parmar', mobile: '9876543214', address: 'Shanti Nagar', ward: 'Ward 5', city: 'Ujjain', awcCode: sheriWorker.awcCode, memberCount: 3 },
-      { _id: generateId(), headName: 'Arjun Singh', mobile: '9876543215', address: 'MIG 12', ward: 'Ward 5', city: 'Ujjain', awcCode: sheriWorker.awcCode, memberCount: 5 }
+      // Sheri Families — coordinates in Ujjain city (~23.18°N, 75.77°E)
+      { _id: generateId(), headName: 'Vikram Rathore', mobile: '9876543212', address: 'Plot 42', ward: 'Ward 5', city: 'Ujjain', awcCode: sheriWorker.awcCode, memberCount: 4, latitude: 23.1826, longitude: 75.7712 },
+      { _id: generateId(), headName: 'Sunil Parmar', mobile: '9876543214', address: 'Shanti Nagar', ward: 'Ward 5', city: 'Ujjain', awcCode: sheriWorker.awcCode, memberCount: 3, latitude: 23.1845, longitude: 75.7698 },
+      { _id: generateId(), headName: 'Arjun Singh', mobile: '9876543215', address: 'MIG 12', ward: 'Ward 5', city: 'Ujjain', awcCode: sheriWorker.awcCode, memberCount: 5, latitude: 23.1810, longitude: 75.7735 }
     ]);
 
     // Create 8 beneficiaries (for Gramin f1, f2, f3)

@@ -12,6 +12,8 @@ const familySchema = new mongoose.Schema({
   rationCard: { type: String, default: null },
   awcCode: { type: String, required: true, index: true },
   memberCount: { type: Number, default: 0 },
+  latitude: { type: Number, default: null },
+  longitude: { type: Number, default: null },
   isDeleted: { type: Boolean, default: false },
 }, { 
   timestamps: true // Automatically manages createdAt and updatedAt

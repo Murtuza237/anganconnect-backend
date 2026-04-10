@@ -25,7 +25,8 @@ const mapToClient = (table, record) => {
   if (table === 'families') return {
     ...base, head_name: record.headName, mobile: record.mobile, address: record.address,
     village: record.village, tehsil: record.tehsil, ward: record.ward, city: record.city,
-    ration_card: record.rationCard, member_count: record.memberCount
+    ration_card: record.rationCard, member_count: record.memberCount,
+    latitude: record.latitude, longitude: record.longitude
   };
   
   if (table === 'beneficiaries') return {
@@ -58,7 +59,8 @@ const mapToBackend = (table, record, awcCode) => {
   if (table === 'families') return {
     ...base, headName: record.head_name, mobile: record.mobile, address: record.address,
     village: record.village, tehsil: record.tehsil, ward: record.ward, city: record.city,
-    rationCard: record.ration_card, memberCount: record.member_count
+    rationCard: record.ration_card, memberCount: record.member_count,
+    latitude: record.latitude, longitude: record.longitude
   };
 
   if (table === 'beneficiaries') return {

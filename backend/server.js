@@ -13,7 +13,26 @@ const app = express();
 
 // ─── Middleware ───────────────────────────────────────────
 app.use(helmet());
-app.use(cors());
+
+// CORS — allow Railway URL, localhost dev, and any mobile client origin
+app.use(cors({
+  origin: [
+    'http://localhost:8081',
+    'http://localhost:19006',
+    'https://anganconnect-backend-production.up.railway.app',
+  ],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+}));
+// Also allow all origins for mobile clients (React Native sends no origin header)
+app.use((req, res, next) => {
+  if (!req.headers.origin) {
+    res.header('Access-Control-Allow-Origin', '*');
+  }
+  next();
+});
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -72,7 +91,7 @@ mongoose
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Server running on all interfaces at port ${PORT}`);
       console.log(`📍 Local: http://localhost:${PORT}/api/v1`);
-      console.log(`📍 Network: http://10.21.11.113:${PORT}/api/v1 (For APK)`);
+      console.log(`📍 Railway: https://anganconnect-backend-production.up.railway.app/api/v1`);
     });
   })
   .catch((err) => {
