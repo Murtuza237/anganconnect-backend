@@ -2,29 +2,25 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, typography } from '../theme/theme';
 
-const getTypeColor = (type) => {
-  switch (type) {
-    case 'health': return colors.primary;
-    case 'alert': return colors.danger;
-    case 'document': return colors.info;
-    case 'visit': return '#7C4DFF';
-    case 'service': return colors.secondary;
-    case 'system': return colors.textSecondary;
-    default: return colors.textSecondary;
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, typography } from '../theme/theme';
+
+const getTypeColor = (type, colors) => {
+  switch (type?.toLowerCase()) {
+    case 'health': return colors.accent.primary;
+    case 'sync': return colors.status.info.fg;
+    case 'alert': return colors.status.sam.fg;
+    default: return colors.text.secondary;
   }
 };
 
-const getTypeBgColor = (type) => {
-  switch (type) {
-    case 'health': return colors.successLight;
-    case 'alert': return colors.dangerLight;
-    case 'document': return colors.infoLight;
-    case 'visit': return '#EDE7F6';
-    case 'service': return '#FFF3E0';
-    case 'system': return colors.surfaceVariant;
-    default: return colors.surfaceVariant;
+const getTypeBgColor = (type, colors) => {
+  switch (type?.toLowerCase()) {
+    case 'health': return colors.accent.muted;
+    case 'sync': return colors.status.info.bg;
+    case 'alert': return colors.status.sam.bg;
+    default: return colors.bg.elevated;
   }
 };
 
@@ -44,8 +40,10 @@ const formatTimestamp = (dateStr) => {
 };
 
 export default function ActivityFeedItem({ activity, isLast }) {
-  const typeColor = getTypeColor(activity.type);
-  const typeBg = getTypeBgColor(activity.type);
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
+  const typeColor = getTypeColor(activity.type, colors);
+  const typeBg = getTypeBgColor(activity.type, colors);
 
   return (
     <View style={[styles.container, isLast && styles.containerLast]}>
@@ -74,7 +72,7 @@ export default function ActivityFeedItem({ activity, isLast }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     paddingHorizontal: spacing.lg,
@@ -98,7 +96,7 @@ const styles = StyleSheet.create({
   line: {
     width: 2,
     flex: 1,
-    backgroundColor: colors.divider,
+    backgroundColor: colors.border.default,
     marginTop: 2,
   },
   bubble: {
@@ -122,10 +120,12 @@ const styles = StyleSheet.create({
   },
   timestamp: {
     ...typography.caption,
+    color: colors.text.disabled,
     fontSize: 10,
   },
   message: {
     ...typography.body,
+    color: colors.text.primary,
     fontSize: 13,
     lineHeight: 18,
   },

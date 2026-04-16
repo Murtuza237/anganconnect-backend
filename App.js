@@ -1,22 +1,27 @@
 import 'react-native-gesture-handler';
 import './src/i18n';
 import React, { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Animated } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { PaperProvider } from 'react-native-paper';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import NetInfo from '@react-native-community/netinfo';
 import RootNavigator from './src/navigation/RootNavigator';
-import { paperTheme, colors } from './src/theme/theme';
 import useSyncStore from './src/store/syncStore';
 import useAuthStore from './src/store/authStore';
 import ErrorBoundary from './src/components/error/ErrorBoundary';
 
-export default function App() {
+// Inner component that consumes theme context
+function AppInner() {
+  const { navigationTheme, animatedBg, isDark } = useTheme();
+
   useEffect(() => {
     let syncTimeout;
+
+    // Initialize sync store (load last sync time + pending counts)
+    useSyncStore.getState().init();
 
     const handleSync = () => {
       const { isAuthenticated } = useAuthStore.getState();
@@ -55,16 +60,24 @@ export default function App() {
   }, []);
 
   return (
+    <Animated.View style={{ flex: 1, backgroundColor: animatedBg }}>
+      <ErrorBoundary>
+        <NavigationContainer theme={navigationTheme}>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <RootNavigator />
+        </NavigationContainer>
+      </ErrorBoundary>
+    </Animated.View>
+  );
+}
+
+export default function App() {
+  return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <PaperProvider theme={paperTheme}>
-          <ErrorBoundary>
-            <NavigationContainer>
-              <StatusBar style="light" backgroundColor={colors.primaryDark} />
-              <RootNavigator />
-            </NavigationContainer>
-          </ErrorBoundary>
-        </PaperProvider>
+        <ThemeProvider>
+          <AppInner />
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

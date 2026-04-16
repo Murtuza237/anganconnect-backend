@@ -2,9 +2,13 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, typography, shadows } from '../theme/theme';
 
 export default function FamilyCard({ family, onPress }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const getInitials = (name) => {
     const parts = name.split(' ');
     if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -103,22 +107,22 @@ export default function FamilyCard({ family, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg.card,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    borderBottomColor: colors.border.default,
     minHeight: 90,
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: borderRadius.xl,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.accent.muted,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
@@ -126,7 +130,7 @@ const styles = StyleSheet.create({
   initials: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.primaryDark,
+    color: colors.accent.primary,
   },
   content: {
     flex: 1,
@@ -139,6 +143,7 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.h3,
+    color: colors.text.primary,
     fontSize: 15,
     flex: 1,
   },
@@ -157,6 +162,7 @@ const styles = StyleSheet.create({
   },
   address: {
     ...typography.caption,
+    color: colors.text.secondary,
     marginBottom: 4,
   },
   chipRow: {
@@ -168,7 +174,7 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primarySurface,
+    backgroundColor: colors.accent.header,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: borderRadius.full,
@@ -180,7 +186,7 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textPrimary,
+    color: colors.text.primary,
   },
   memberChip: {
     flexDirection: 'row',

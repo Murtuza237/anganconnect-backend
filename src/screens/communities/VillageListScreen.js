@@ -8,9 +8,11 @@ import VillageCard from '../../components/VillageCard';
 import StatTile from '../../components/StatTile';
 import CommunitiesDataManager from '../../services/CommunitiesDataManager';
 import useAuthStore from '../../store/authStore';
-import { colors, spacing, borderRadius, shadows, typography } from '../../theme/theme';
+import { useTheme } from '../../theme/ThemeContext';
+import { spacing, borderRadius, shadows, typography } from '../../theme/theme';
 
 const VillageListScreen = ({ villages, awcCode, user, route, navigation }) => {
+  const { colors } = useTheme();
   const { tehsilName } = route.params;
   const { t } = useTranslation();
   const [showStats, setShowStats] = useState(true);
@@ -21,9 +23,9 @@ const VillageListScreen = ({ villages, awcCode, user, route, navigation }) => {
 
   const renderHeader = () => (
     <View>
-      <View style={styles.infoBanner}>
+      <View style={[styles.infoBanner, { backgroundColor: colors.surface }]}>
         <View style={styles.infoBannerLeft}>
-          <View style={[styles.tehsilIcon, { backgroundColor: colors.primary + '18' }]}>
+          <View style={[styles.tehsilIcon, { backgroundColor: colors.accent.muted }]}>
             <MaterialCommunityIcons
               name="office-building"
               size={28}
@@ -78,7 +80,7 @@ const VillageListScreen = ({ villages, awcCode, user, route, navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={villages}
         keyExtractor={(item) => item.id}
@@ -102,11 +104,11 @@ const VillageListScreen = ({ villages, awcCode, user, route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   listContent: { paddingBottom: spacing.xxl },
   infoBanner: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: colors.surface, marginHorizontal: spacing.lg,
+    marginHorizontal: spacing.lg,
     marginTop: spacing.lg, borderRadius: borderRadius.lg, padding: spacing.lg,
     ...shadows.sm,
   },

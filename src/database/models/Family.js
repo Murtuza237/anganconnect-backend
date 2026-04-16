@@ -17,7 +17,10 @@ export default class Family extends Model {
   @field('city') city;
   @field('ration_card') rationCard;
   @field('awc_code') awcCode;
+  @field('house_number') houseNumber;
   @field('member_count') memberCount;
+  @field('latitude') latitude;
+  @field('longitude') longitude;
   @field('is_synced') isSynced;
   @field('is_deleted') isDeleted;
   @readonly @date('created_at') createdAt;

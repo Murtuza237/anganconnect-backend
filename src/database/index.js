@@ -10,6 +10,7 @@ import HealthRecord from './models/HealthRecord';
 import Document from './models/Document';
 import SyncQueue from './models/SyncQueue';
 import DailyTracking from './models/DailyTracking';
+import MalnutritionAlert from './models/MalnutritionAlert';
 
 const adapter = new SQLiteAdapter({
   schema,
@@ -34,6 +35,7 @@ export const database = new Database({
     Document,
     SyncQueue,
     DailyTracking,
+    MalnutritionAlert,
   ],
 });
 

@@ -12,6 +12,10 @@ export default class HealthRecord extends Model {
   @field('weight') weight;
   @field('height') height;
   @field('muac') muac;
+  @field('systolic') systolic;
+  @field('diastolic') diastolic;
+  @field('hemoglobin') hemoglobin;
+  @field('fundal_height') fundalHeight;
   @field('nutrition_status') nutritionStatus;
   @field('z_score') zScore;
   @field('record_date') recordDate;

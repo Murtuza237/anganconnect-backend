@@ -5,7 +5,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import useAuthStore from '../store/authStore';
 import useWorkerType from '../hooks/useWorkerType';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 
 export default function ProfileScreen({ navigation }) {
   const user = useAuthStore((state) => state.user);
@@ -13,6 +14,9 @@ export default function ProfileScreen({ navigation }) {
   const logout = useAuthStore((state) => state.logout);
   const { labels } = useWorkerType();
   const { t, i18n } = useTranslation();
+
+  const { colors, preference, setTheme } = useTheme();
+  const styles = getStyles(colors);
 
   const [offlineMode, setOfflineMode] = React.useState(true);
   const [biometricsEnabled, setBiometricsEnabled] = React.useState(false);
@@ -100,6 +104,49 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
 
+        {/* Theme Settings */}
+        <View style={[styles.settingsSection, { marginTop: spacing.lg }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text.secondary }]}>APPEARANCE</Text>
+          <View style={[styles.settingsCard, { backgroundColor: colors.surface }]}>
+            <View style={[styles.listItem, { padding: spacing.lg }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}>
+                <MaterialCommunityIcons name="theme-light-dark" size={20} color={colors.accent.primary} />
+                <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text.primary }}>Theme</Text>
+              </View>
+              <View style={styles.themeToggleRow}>
+                {[
+                  { key: 'dark',   icon: 'weather-night',   label: 'Dark' },
+                  { key: 'light',  icon: 'white-balance-sunny', label: 'Light' },
+                  { key: 'system', icon: 'cellphone',       label: 'System' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[
+                      styles.themeOption,
+                      { backgroundColor: colors.bg.elevated, borderColor: colors.border.default },
+                      preference === opt.key && { backgroundColor: colors.accent.muted, borderColor: colors.accent.primary },
+                    ]}
+                    onPress={() => setTheme(opt.key)}
+                  >
+                    <MaterialCommunityIcons
+                      name={opt.icon}
+                      size={18}
+                      color={preference === opt.key ? colors.accent.primary : colors.text.secondary}
+                    />
+                    <Text style={[
+                      styles.themeOptionText,
+                      { color: colors.text.secondary },
+                      preference === opt.key && { color: colors.accent.primary, fontWeight: '700' },
+                    ]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          </View>
+        </View>
+
         {/* Security Settings */}
         <View style={[styles.settingsSection, { marginTop: spacing.lg }]}>
           <Text style={styles.sectionTitle}>{t('profile.security')}</Text>
@@ -174,16 +221,16 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.bg.screen,
   },
   scrollContent: {
     paddingBottom: spacing.xxxl,
   },
   profileCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg.card,
     margin: spacing.lg,
     borderRadius: borderRadius.lg,
     padding: spacing.xl,
@@ -195,11 +242,12 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.h2,
+    color: colors.text.primary,
     marginBottom: 2,
   },
   role: {
     ...typography.bodySmall,
-    color: colors.primary,
+    color: colors.accent.primary,
     fontWeight: '600',
     marginBottom: spacing.md,
   },
@@ -213,23 +261,25 @@ const styles = StyleSheet.create({
   },
   detailText: {
     ...typography.bodySmall,
+    color: colors.text.secondary,
   },
   settingsSection: {
     paddingHorizontal: spacing.lg,
   },
   sectionTitle: {
     ...typography.label,
+    color: colors.text.secondary,
     marginBottom: spacing.sm,
   },
   settingsCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg.card,
     borderRadius: borderRadius.lg,
     ...shadows.sm,
     overflow: 'hidden',
   },
   listItem: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    borderBottomColor: colors.border.default,
   },
   langToggle: {
     flexDirection: 'row',
@@ -240,30 +290,31 @@ const styles = StyleSheet.create({
   langOption: {
     fontSize: 14,
     fontWeight: '500',
-    color: colors.disabled,
+    color: colors.text.disabled,
   },
   langActive: {
-    color: colors.primary,
+    color: colors.accent.primary,
     fontWeight: '700',
   },
   langDivider: {
-    color: colors.disabled,
+    color: colors.text.disabled,
   },
   logoutButton: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.xl,
-    borderColor: colors.danger,
+    borderColor: colors.status.sam.fg,
     borderRadius: borderRadius.md,
   },
   version: {
     ...typography.caption,
+    color: colors.text.disabled,
     textAlign: 'center',
     marginTop: spacing.lg,
   },
 
   // ── Logout Sheet ──
   logoutSheet: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bg.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -279,7 +330,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: colors.border.default,
     marginBottom: 20,
   },
   sheetIcon: {
@@ -288,13 +339,13 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#212121',
+    color: colors.text.primary,
     textAlign: 'center',
     marginBottom: 6,
   },
   sheetSubtitle: {
     fontSize: 14,
-    color: '#757575',
+    color: colors.text.secondary,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -308,26 +359,46 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#E0E0E0',
+    borderColor: colors.border.default,
     justifyContent: 'center',
     alignItems: 'center',
   },
   cancelBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#757575',
+    color: colors.text.secondary,
   },
   logoutBtn: {
     flex: 1,
     height: 50,
     borderRadius: 14,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.status.sam.fg,
     justifyContent: 'center',
     alignItems: 'center',
   },
   logoutBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text.inverse,
+  },
+
+  // Theme toggle
+  themeToggleRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  themeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1.5,
+  },
+  themeOptionText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

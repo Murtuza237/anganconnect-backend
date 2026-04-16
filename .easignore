@@ -1,0 +1,60 @@
+# .easignore
+# This file tells EAS Build which files and directories to exclude from the project archive sent to the build servers.
+# It acts as a replacement for .gitignore during the EAS build process.
+
+# -----------------
+# AnganConnect Specific
+# -----------------
+# Do not upload the backend folder and its contents to EAS, as it's not needed for the mobile app build
+backend/
+.idea/
+.vscode/
+.git/
+.gemini/
+
+# -----------------
+# Standard react-native/expo ignores (from .gitignore)
+# -----------------
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+# If you rely on local .env files during the build process, you might need to comment these out.
+# However, it's recommended to use EAS Secrets for environment variables.
+.env*.local
+.env
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android

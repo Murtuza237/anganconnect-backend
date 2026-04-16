@@ -7,14 +7,21 @@ export default {
     noData: 'No data found',
     retry: 'Try Again',
     error: 'Error',
-    errorDesc: 'Something went wrong.'
+    errorDesc: 'Something went wrong.',
+    never: 'Never',
+    noMobile: 'No Mobile',
+    editHint: 'Edit coming soon!',
+    total: 'total',
+    online: 'Online',
+    offline: 'Offline',
+    success: 'Success',
   },
   error: {
     title: 'Something Went Wrong',
     subtitle: 'An unexpected error occurred. Our team has been notified.',
     contactSupport: 'Contact Support',
     noInternet: 'No Internet Connection',
-    noInternetDesc: 'Please check your connection and try again.'
+    noInternetDesc: 'Please check your connection and try again.',
   },
   auth: {
     signIn: 'Sign In',
@@ -32,7 +39,7 @@ export default {
     loginFailed: 'Login failed. Please check your credentials and try again.',
     worker: 'Worker',
     supervisor: 'Supervisor',
-    beneficiary: 'Beneficiary'
+    beneficiary: 'Beneficiary',
   },
   home: {
     welcome: 'Namaste',
@@ -44,7 +51,9 @@ export default {
     addBeneficiary: 'Add Beneficiary',
     recordHealthData: 'Record Health Data',
     syncData: 'Sync Data',
-    tasksForToday: 'pending tasks for today\'s visit schedule'
+    syncComplete: 'Synchronization Complete',
+    syncFailed: 'Synchronization Failed',
+    tasksForToday: 'visits due this week',
   },
   communities: {
     title: 'Communities',
@@ -56,15 +65,25 @@ export default {
     families: 'Families',
     beneficiaries: 'Beneficiaries',
     pending: 'Pending',
+    months: 'months',
+    months_one: 'month',
+    months_other: 'months',
     searchPlaceholder: 'Search by name, mobile...',
     familyFound: 'family found',
     familiesFound: 'families found',
     addFamily: 'Add Family',
     all: 'All',
-    children: 'Children 0-5',
+    children: 'Children 0-6',
     pregnant: 'Pregnant',
     lactating: 'Lactating',
-    alerts: 'Alerts'
+    adolescent: 'Adolescent',
+    alerts: 'Alerts',
+    tryAdjusting: 'Try adjusting your search or filters',
+    allTehsils: 'All Tehsils',
+    offlineBanner: 'You are offline. Showing cached data.',
+    pullToRefresh: 'Syncing...',
+    listView: 'List',
+    mapView: 'Map',
   },
   profile: {
     title: 'Profile & Settings',
@@ -79,7 +98,17 @@ export default {
     enableBio: 'Enable Biometric Login',
     bioDesc: 'Fingerprint or Face ID',
     logout: 'Logout',
-    events: 'events'
+    events: 'events',
+    members: 'Members',
+    health: 'Health',
+    documents: 'Documents',
+    activity: 'Activity',
+    familyMembers: 'Family Members',
+    activityTimeline: 'Activity Timeline',
+    lastUpdate: 'Last Update',
+    viewFullProfile: 'View Full Profile',
+    sheriWorker: 'Sheri Anganwadi Worker',
+    graminWorker: 'Gramin Anganwadi Worker',
   },
   documents: {
     title: 'Documents',
@@ -93,7 +122,7 @@ export default {
     connecting: 'Connecting to DigiLocker for',
     digiSuccess: 'Successfully connected DigiLocker! Syncing...',
     digiError: 'DigiLocker Error',
-    progress: 'Progress'
+    progress: 'Progress',
   },
   health: {
     records: 'Health Records',
@@ -120,10 +149,30 @@ export default {
     weightTrajectory: 'Weight-for-Age Trajectory',
     whoMedian: 'WHO Median',
     childWeight: 'Child Weight',
+    months_one: 'month',
+    months_other: 'months',
     measurementNo: 'Measurement #',
     recentMeasurements: 'Recent Measurements',
     needMoreData: 'Need at least 2 measurements to generate trend lines.',
-    unknown: 'Unknown'
+    unknown: 'Unknown',
+    status: {
+      sam: 'SAM (Severe)',
+      mam: 'MAM (Moderate)',
+      normal: 'Normal',
+    },
+  },
+  beneficiary: {
+    types: {
+      child: 'Child (0-6y)',
+      pregnant: 'Pregnant',
+      lactating: 'Lactating',
+      adolescent: 'Adolescent',
+      adult: 'Adult',
+    },
+    gender: {
+      male: 'Male',
+      female: 'Female',
+    },
   },
   actions: {
     addUpdate: 'Add Update',
@@ -134,21 +183,21 @@ export default {
     logHome: 'Log Home Visit',
     recordNutrition: 'Record Nutrition',
     uploadHint: 'To upload, navigate to Documents tab and tap an empty card.',
-    savedLocally: 'Saved locally'
+    savedLocally: 'Saved locally',
   },
   dailyTracking: {
     title: 'Daily Tracking',
     openedOnTime: 'AWC Opened on Time?',
     openedOnTimeDesc: 'Was the center opened standard hours?',
     attendance: 'Daily Attendance',
-    attendanceDesc: 'Total Children 3-6y enrolled',
+    attendanceDesc: 'Total enrolled children',
     presentToday: 'Children Present Today',
     nutrition: 'Nutrition (Hot Cooked Meals & Snacks)',
     hcm: 'Received HCM',
     morningSnack: 'Received Morning Snack',
     submitTracking: 'Submit Tracking',
     saveSuccess: 'Daily tracking saved successfully!',
-    saveError: 'Failed to save daily tracking data.'
+    saveError: 'Failed to save daily tracking data.',
   },
   security: {
     setPinTitle: 'Set App PIN',
@@ -162,6 +211,22 @@ export default {
     pinSuccess: 'App PIN has been set successfully',
     pinRemoved: 'App PIN has been removed.',
     forgotPin: 'Forgot PIN?',
-    forgotPinWarning: 'If you forgot your PIN, you will need to log out. All unsynced data will be lost. Are you sure?'
-  }
+    forgotPinWarning: 'If you forgot your PIN, you will need to log out. All unsynced data will be lost. Are you sure?',
+  },
+  memberProfile: {
+    dob: 'Date of Birth',
+    age: 'Age',
+    gender: 'Gender',
+    aadhaarLast4: 'Aadhaar (Last 4)',
+    pregnancyDetails: 'Pregnancy Details',
+    healthTimeline: 'Health Metrics Timeline',
+    servicesThisMonth: 'Services This Month',
+    uploadedDocuments: 'Uploaded Documents',
+    noDocuments: 'No documents uploaded yet',
+    addDocument: 'Add Document',
+    addDocHint: 'Document upload coming soon!',
+    personalDetails: 'Personal Details',
+    servicesReceived: 'Services Received',
+    viewFullscreen: 'Tap to view full screen',
+  },
 };

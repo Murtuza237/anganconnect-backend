@@ -3,9 +3,10 @@
     "name": "AnganConnect",
     "slug": "AnganConnect",
     "version": "1.0.0",
+    "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "anganconnect",
     "newArchEnabled": true,
     "splash": {
@@ -13,21 +14,22 @@
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FF6B6B"
+        "backgroundColor": "#2e7d32"
       },
       "package": "com.anganconnect.app",
-      "versionCode": 2,
-      "usesCleartextTraffic": true,
+      "versionCode": 3,
       "permissions": [
-        "CAMERA",
-        "USE_BIOMETRIC",
-        "USE_FINGERPRINT"
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -35,10 +37,36 @@
     },
     "plugins": [
       "expo-dev-client",
-      "@morrowdigital/watermelondb-expo-plugin",
-      "expo-build-properties",
+      "@lovesworking/watermelondb-expo-plugin-sdk-52-plus",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "packagingOptions": {
+              "pickFirst": [
+                "**/libc++_shared.so",
+                "**/libsimdjson.so"
+              ]
+            }
+          }
+        }
+      ],
       "expo-web-browser",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "AnganConnect uses your location to display families on the map and optimize home visit routes."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AnganConnect needs photo access to upload documents and capture visit photos."
+        }
+      ],
+      "expo-localization"
     ],
     "extra": {
       "eas": {

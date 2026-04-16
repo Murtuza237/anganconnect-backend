@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 4,
+  version: 7,
   tables: [
     tableSchema({
       name: 'families',
@@ -17,6 +17,9 @@ export const schema = appSchema({
         { name: 'ration_card', type: 'string', isOptional: true },
         { name: 'awc_code', type: 'string' },
         { name: 'member_count', type: 'number' },
+        { name: 'house_number', type: 'string', isOptional: true },
+        { name: 'latitude', type: 'number', isOptional: true },
+        { name: 'longitude', type: 'number', isOptional: true },
         { name: 'is_synced', type: 'boolean' },
         { name: 'is_deleted', type: 'boolean' },
         { name: 'created_at', type: 'number' },
@@ -42,6 +45,9 @@ export const schema = appSchema({
         { name: 'husband_name', type: 'string', isOptional: true },
         { name: 'is_first_pregnancy', type: 'boolean' },
         { name: 'awc_code', type: 'string' },
+        { name: 'home_visit_completed', type: 'boolean', isOptional: true },
+        { name: 'counselling_done', type: 'boolean', isOptional: true },
+        { name: 'next_visit_date', type: 'string', isOptional: true },
         { name: 'is_synced', type: 'boolean' },
         { name: 'is_deleted', type: 'boolean' },
         { name: 'created_at', type: 'number' },
@@ -56,6 +62,10 @@ export const schema = appSchema({
         { name: 'weight', type: 'number', isOptional: true },
         { name: 'height', type: 'number', isOptional: true },
         { name: 'muac', type: 'number', isOptional: true },
+        { name: 'systolic', type: 'number', isOptional: true },
+        { name: 'diastolic', type: 'number', isOptional: true },
+        { name: 'hemoglobin', type: 'number', isOptional: true },
+        { name: 'fundal_height', type: 'number', isOptional: true },
         { name: 'nutrition_status', type: 'string', isOptional: true },
         { name: 'z_score', type: 'number', isOptional: true },
         { name: 'record_date', type: 'string' },
@@ -114,6 +124,20 @@ export const schema = appSchema({
         { name: 'hcm_count', type: 'number' },
         { name: 'snack_count', type: 'number' },
         { name: 'recorded_by', type: 'string' },
+        { name: 'is_synced', type: 'boolean' },
+        { name: 'is_deleted', type: 'boolean' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ]
+    }),
+    tableSchema({
+      name: 'malnutrition_alerts',
+      columns: [
+        { name: 'server_id', type: 'string', isOptional: true },
+        { name: 'beneficiary_id', type: 'string', isIndexed: true },
+        { name: 'awc_code', type: 'string', isIndexed: true },
+        { name: 'status', type: 'string' },
+        { name: 'alert_date', type: 'string' },
         { name: 'is_synced', type: 'boolean' },
         { name: 'is_deleted', type: 'boolean' },
         { name: 'created_at', type: 'number' },

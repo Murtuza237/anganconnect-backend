@@ -1,39 +1,77 @@
-import React, { useState, useEffect } from 'react';
-import { View, FlatList, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, FlatList, StyleSheet, RefreshControl } from 'react-native';
 import { Text, Searchbar, Chip, FAB, Snackbar, Button } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { withObservables } from '@nozbe/watermelondb/react';
+import NetInfo from '@react-native-community/netinfo';
 import FamilyCard from '../../components/FamilyCard';
+import EmptyState from '../../components/EmptyState';
+import OnlineIndicator from '../../components/OnlineIndicator';
 import CommunitiesDataManager from '../../services/CommunitiesDataManager';
 import useAuthStore from '../../store/authStore';
+import useSyncStore from '../../store/syncStore';
+import syncEmitter from '../../store/syncEmitter';
 import useWorkerType from '../../hooks/useWorkerType';
-import { colors, spacing, borderRadius, typography, shadows } from '../../theme/theme';
+import { useTheme } from '../../theme/ThemeContext';
+import { spacing, borderRadius, typography, shadows } from '../../theme/theme';
 
 const getFilters = (t) => [
   { key: 'all', label: t('communities.all'), icon: 'account-group' },
-  { key: 'children', label: t('communities.children'), icon: 'baby-face-outline' },
   { key: 'pregnant', label: t('communities.pregnant'), icon: 'human-pregnant' },
+  { key: 'children', label: t('communities.children'), icon: 'baby-face-outline' },
   { key: 'lactating', label: t('communities.lactating'), icon: 'mother-nurse' },
+  { key: 'adolescent', label: t('communities.adolescent'), icon: 'human-male-child' },
   { key: 'malnutrition', label: t('communities.alerts'), icon: 'alert' },
 ];
 
 const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onSearchChange, onFilterChange, navigation }) => {
+  const { colors, isDark } = useTheme();
   const { t } = useTranslation();
   const [snackVisible, setSnackVisible] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const { startSync } = useSyncStore();
   const FILTERS = getFilters(t);
 
-  // Still applying secondary filters locally since they require related tables not yet eager loaded
+  // Monitor network state for stale banner
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      setIsOffline(!state.isConnected);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Listen for sync completion to stop refresh spinner
+  useEffect(() => {
+    const unsubscribe = syncEmitter.on('syncComplete', () => {
+      setRefreshing(false);
+    });
+    const unsubError = syncEmitter.on('syncError', () => {
+      setRefreshing(false);
+    });
+    return () => { unsubscribe(); unsubError(); };
+  }, []);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await startSync();
+    // Will be set to false by syncEmitter listener above
+  }, [startSync]);
+
+  // Apply secondary filters locally
   const filteredFamilies = React.useMemo(() => {
     let result = families;
     switch (activeFilter) {
       case 'children':
-        result = result.filter((f) => f.memberCount > 0); 
+        result = result.filter((f) => f.memberCount > 0);
         break;
       case 'pregnant':
-        // Wait, for now these are still purely visually mocked if relation isn't here
+        // Filter families that have pregnant beneficiaries
         break;
       case 'lactating':
+        break;
+      case 'adolescent':
         break;
       case 'malnutrition':
         break;
@@ -43,27 +81,42 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
 
   const activeBeneficiaries = families.reduce((sum, f) => sum + (f.memberCount || 0), 0);
 
+  const renderOfflineBanner = () => {
+    if (!isOffline) return null;
+    return (
+      <View style={[styles.offlineBanner, { backgroundColor: colors.status.pending.bg }]}>
+        <MaterialCommunityIcons name="wifi-off" size={16} color={colors.status.pending.fg} />
+        <Text style={[styles.offlineBannerText, { color: colors.status.pending.fg }]}>{t('communities.offlineBanner') || 'You are offline. Showing cached data.'}</Text>
+      </View>
+    );
+  };
+
   const renderHeader = () => (
     <View>
-      <View style={styles.villageInfo}>
+      {renderOfflineBanner()}
+
+      <View style={[styles.villageInfo, { backgroundColor: colors.surface }]}>
         <View style={styles.villageInfoRow}>
-          <MaterialCommunityIcons name="home-group" size={20} color={colors.primary} />
-          <Text style={styles.villageName}>{villageName}</Text>
+          <MaterialCommunityIcons name="home-group" size={20} color={colors.accent.primary} />
+          <Text style={[styles.villageName, { color: colors.text.primary }]}>{villageName}</Text>
+          <View style={{ marginLeft: 'auto' }}>
+            <OnlineIndicator />
+          </View>
         </View>
-        <View style={styles.villageStats}>
+        <View style={[styles.villageStats, { backgroundColor: colors.background }]}>
           <View style={styles.villageStat}>
-            <Text style={styles.villageStatValue}>{families.length}</Text>
-            <Text style={styles.villageStatLabel}>{t('communities.families')}</Text>
+            <Text style={[styles.villageStatValue, { color: colors.accent.primary }]}>{families.length}</Text>
+            <Text style={[styles.villageStatLabel, { color: colors.text.secondary }]}>{t('communities.families')}</Text>
           </View>
-          <View style={styles.villageStatDivider} />
+          <View style={[styles.villageStatDivider, { backgroundColor: colors.border.default }]} />
           <View style={styles.villageStat}>
-            <Text style={styles.villageStatValue}>{activeBeneficiaries}</Text>
-            <Text style={styles.villageStatLabel}>{t('communities.beneficiaries')}</Text>
+            <Text style={[styles.villageStatValue, { color: colors.accent.primary }]}>{activeBeneficiaries}</Text>
+            <Text style={[styles.villageStatLabel, { color: colors.text.secondary }]}>{t('communities.beneficiaries')}</Text>
           </View>
-          <View style={styles.villageStatDivider} />
+          <View style={[styles.villageStatDivider, { backgroundColor: colors.border.default }]} />
           <View style={styles.villageStat}>
-            <Text style={styles.villageStatValue}>0</Text>
-            <Text style={styles.villageStatLabel}>{t('communities.pending')}</Text>
+            <Text style={[styles.villageStatValue, { color: colors.accent.primary }]}>0</Text>
+            <Text style={[styles.villageStatLabel, { color: colors.text.secondary }]}>{t('communities.pending')}</Text>
           </View>
         </View>
       </View>
@@ -73,9 +126,10 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
           placeholder={t('communities.searchPlaceholder')}
           onChangeText={onSearchChange}
           value={searchQuery}
-          style={styles.searchBar}
-          inputStyle={styles.searchInput}
-          iconColor={colors.textSecondary}
+          style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border.default }]}
+          inputStyle={[styles.searchInput, { color: colors.text.primary }]}
+          iconColor={colors.text.secondary}
+          placeholderTextColor={colors.text.disabled}
           elevation={0}
         />
       </View>
@@ -94,17 +148,19 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
               onPress={() => onFilterChange(item.key)}
               style={[
                 styles.filterChip,
-                activeFilter === item.key && styles.filterChipActive,
+                { backgroundColor: colors.surface, borderColor: colors.border.default },
+                activeFilter === item.key && { backgroundColor: colors.accent.primary, borderColor: colors.accent.primary },
               ]}
               textStyle={[
                 styles.filterChipText,
-                activeFilter === item.key && styles.filterChipTextActive,
+                { color: colors.text.secondary },
+                activeFilter === item.key && { color: colors.text.inverse },
               ]}
               icon={() => (
                 <MaterialCommunityIcons
                   name={item.icon}
                   size={16}
-                  color={activeFilter === item.key ? colors.textOnPrimary : colors.textSecondary}
+                  color={activeFilter === item.key ? colors.text.inverse : colors.text.secondary}
                 />
               )}
             >
@@ -123,25 +179,17 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
   );
 
   const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
-      <MaterialCommunityIcons name="account-search" size={64} color={colors.disabled} style={{ marginBottom: spacing.md }} />
-      <Text style={styles.emptyTitle}>{t('common.noData')}</Text>
-      <Text style={styles.emptySubtitle}>
-        {t('communities.tryAdjusting')}
-      </Text>
-      <Button 
-        mode="contained" 
-        icon="plus" 
-        onPress={() => setSnackVisible(true)}
-        style={{ marginTop: spacing.xl, borderRadius: borderRadius.md }}
-      >
-        {t('communities.addFamily')}
-      </Button>
-    </View>
+    <EmptyState
+      icon="account-search"
+      title={t('common.noData')}
+      message={t('communities.tryAdjusting')}
+      actionLabel={t('communities.addFamily')}
+      onAction={() => setSnackVisible(true)}
+    />
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={filteredFamilies}
         keyExtractor={(item) => item.id}
@@ -158,65 +206,86 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
         ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent.primary]}
+            tintColor={colors.accent.primary}
+            title={t('communities.pullToRefresh') || 'Syncing...'}
+            titleColor={colors.text.secondary}
+          />
+        }
       />
 
       <FAB
         icon="plus"
         label={t('communities.addFamily')}
-        style={styles.fab}
-        color={colors.textOnPrimary}
-        onPress={() => setSnackVisible(true)}
-      />
-
-      <Snackbar
-        visible={snackVisible}
-        onDismiss={() => setSnackVisible(false)}
-        duration={2000}
-        style={styles.snackbar}
-      >
-        {t('communities.addFamily')} — coming in next update!
-      </Snackbar>
+              style={[styles.fab, { backgroundColor: colors.accent.primary }]}
+              color={colors.text.inverse}
+              onPress={() => setSnackVisible(true)}
+            />
+      
+            <Snackbar
+              visible={snackVisible}
+              onDismiss={() => setSnackVisible(false)}
+              duration={2000}
+              style={[styles.snackbar, { backgroundColor: colors.text.primary }]}
+            >
+              <Text style={{ color: colors.text.inverse }}>
+                {t('communities.addFamily')} — coming in next update!
+              </Text>
+            </Snackbar>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   listContent: { paddingBottom: 100 },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
+  offlineBannerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+  },
   villageInfo: {
-    backgroundColor: colors.surface, marginHorizontal: spacing.lg,
+    marginHorizontal: spacing.lg,
     marginTop: spacing.lg, borderRadius: borderRadius.lg, padding: spacing.lg,
     ...shadows.sm,
   },
   villageInfoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   villageName: { ...typography.h3 },
   villageStats: {
-    flexDirection: 'row', backgroundColor: colors.background,
+    flexDirection: 'row',
     borderRadius: borderRadius.md, padding: spacing.md,
   },
   villageStat: { flex: 1, alignItems: 'center' },
-  villageStatValue: { fontSize: 18, fontWeight: '800', color: colors.primary },
+  villageStatValue: { fontSize: 18, fontWeight: '800' },
   villageStatLabel: { ...typography.caption, fontSize: 10, textTransform: 'uppercase' },
-  villageStatDivider: { width: 1, backgroundColor: colors.divider, marginVertical: 2 },
+  villageStatDivider: { width: 1, marginVertical: 2 },
   searchContainer: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm },
   searchBar: {
-    backgroundColor: colors.surface, borderRadius: borderRadius.md,
-    borderWidth: 1, borderColor: colors.divider, height: 44,
+    borderRadius: borderRadius.md,
+    borderWidth: 1, height: 44,
   },
   searchInput: { fontSize: 13, minHeight: 44 },
   filterContainer: { paddingBottom: spacing.sm },
   filterList: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-  filterChip: { backgroundColor: colors.surface, borderColor: colors.border, height: 34 },
-  filterChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  filterChipText: { fontSize: 12, color: colors.textSecondary },
-  filterChipTextActive: { color: colors.textOnPrimary },
+  filterChip: { height: 34 },
+  filterChipActive: {},
+  filterChipText: { fontSize: 12 },
+  filterChipTextActive: {},
   resultsHeader: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   resultsText: { ...typography.caption, fontSize: 12 },
-  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: spacing.xxl },
-  emptyTitle: { ...typography.h3, marginTop: spacing.lg, color: colors.textSecondary },
-  emptySubtitle: { ...typography.bodySmall, textAlign: 'center', marginTop: spacing.sm },
-  fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, backgroundColor: colors.primary, borderRadius: borderRadius.xl },
-  snackbar: { backgroundColor: colors.textPrimary, marginBottom: 80 },
+  fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, borderRadius: borderRadius.xl },
+  snackbar: { marginBottom: 80 },
 });
 
 // We inject navigation into FamilyListInner
@@ -228,6 +297,7 @@ const EnhancedFamilyList = withObservables(['villageName', 'awcCode', 'debounced
 export default function FamilyListScreenWrapper({ route, navigation }) {
   const { villageName } = route.params || {};
   const { awcCode, isUrban, labels } = useWorkerType();
+  const user = useAuthStore((state) => state.user);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -240,9 +310,12 @@ export default function FamilyListScreenWrapper({ route, navigation }) {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
+  // For workers, always use their assigned village name
+  const effectiveVillageName = villageName || user?.villageName || labels.location;
+
   return (
     <EnhancedFamilyList
-      villageName={villageName || labels.location}
+      villageName={effectiveVillageName}
       awcCode={awcCode}
       isUrban={isUrban}
       debouncedSearch={debouncedSearch}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import useAuthStore from '../store/authStore';
 import AuthStack from './AuthStack';
-import MainTabNavigator from './MainTabNavigator';
+import AppStack from './AppStack';
 import LoadingScreen from '../screens/auth/LoadingScreen';
 import PinLockScreen from '../screens/auth/PinLockScreen';
 import { migrateFromAsyncStorage } from '../database/migrations/migrateFromAsyncStorage';
@@ -48,7 +48,7 @@ export default function RootNavigator() {
       return <PinLockScreen onUnlock={unlockApp} />;
     }
 
-    return <MainTabNavigator />;
+    return <AppStack />;
   }
 
   return <AuthStack />;

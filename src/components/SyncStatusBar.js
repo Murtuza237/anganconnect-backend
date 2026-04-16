@@ -2,9 +2,17 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, typography } from '../theme/theme';
 
+/**
+ * Reusable Sync Status Bar.
+ * Used at the top of list screens to show last sync time and pending count.
+ * Now consumes theme from context for live switching.
+ */
 export default function SyncStatusBar({ lastSync, pendingCount, isOnline = true }) {
+  const { colors, isDark } = useTheme();
+
   const formatSyncTime = (dateStr) => {
     if (!dateStr) return 'Never synced';
     const date = new Date(dateStr);
@@ -15,33 +23,42 @@ export default function SyncStatusBar({ lastSync, pendingCount, isOnline = true 
     if (diffMins < 60) return `${diffMins} min ago`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours}h ago`;
-    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   };
 
   const hasUnsynced = pendingCount > 0;
+  
+  // Dynamic colors based on status
+  const statusColors = hasUnsynced 
+    ? { 
+        bg: colors.status.pending.bg, 
+        fg: colors.status.pending.fg, 
+        icon: isOnline ? 'cloud-sync' : 'cloud-off-outline' 
+      }
+    : { 
+        bg: colors.status.normal.bg, 
+        fg: colors.status.normal.fg, 
+        icon: 'cloud-check' 
+      };
 
   return (
-    <View style={[
-      styles.container,
-      hasUnsynced ? styles.containerWarning : styles.containerSuccess,
-    ]}>
+    <View style={[styles.container, { backgroundColor: statusColors.bg }]}>
       <View style={styles.leftSection}>
         <MaterialCommunityIcons
-          name={isOnline ? (hasUnsynced ? 'cloud-sync' : 'cloud-check') : 'cloud-off-outline'}
-          size={16}
-          color={hasUnsynced ? colors.warning : colors.primary}
+          name={statusColors.icon}
+          size={14}
+          color={statusColors.fg}
         />
-        <Text style={[
-          styles.text,
-          { color: hasUnsynced ? '#795548' : colors.primaryDark },
-        ]}>
+        <Text style={[styles.text, { color: statusColors.fg }]}>
           {isOnline ? `Synced ${formatSyncTime(lastSync)}` : 'Offline mode'}
         </Text>
       </View>
 
       {hasUnsynced && (
-        <View style={styles.unsyncedBadge}>
-          <Text style={styles.unsyncedText}>{pendingCount} unsynced</Text>
+        <View style={[styles.unsyncedBadge, { backgroundColor: statusColors.fg + '20' }]}>
+          <Text style={[styles.unsyncedText, { color: statusColors.fg }]}>
+            {pendingCount} pending
+          </Text>
         </View>
       )}
     </View>
@@ -54,32 +71,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: 6,
-  },
-  containerSuccess: {
-    backgroundColor: colors.successLight,
-  },
-  containerWarning: {
-    backgroundColor: colors.warningLight,
+    paddingVertical: 5,
   },
   leftSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   text: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 11,
+    fontWeight: '600',
   },
   unsyncedBadge: {
-    backgroundColor: colors.warning,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 1,
     borderRadius: borderRadius.full,
   },
   unsyncedText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#FFFFFF',
   },
 });

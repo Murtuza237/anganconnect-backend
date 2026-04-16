@@ -11,38 +11,41 @@ import HealthStack from './HealthStack';
 import DailyTrackingScreen from '../screens/DailyTrackingScreen';
 import ProfileStack from './ProfileStack';
 import CommunitiesDataManager from '../services/CommunitiesDataManager';
-import { colors } from '../theme/theme';
+import syncEmitter from '../store/syncEmitter';
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, typography } from '../theme/theme';
 
 const Tab = createBottomTabNavigator();
 
 function CommunitiesIconWithBadge({ color, size }) {
+  const { colors } = useTheme();
   const [unsyncedCount, setUnsyncedCount] = useState(0);
+
+  const loadCount = useCallback(async () => {
+    const count = await CommunitiesDataManager.getUnsyncedCount();
+    setUnsyncedCount(count);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      const loadCount = async () => {
-        const count = await CommunitiesDataManager.getUnsyncedCount();
-        setUnsyncedCount(count);
-      };
       loadCount();
-    }, [])
+    }, [loadCount])
   );
 
-  // Also load on mount
+  // Also load on mount + listen to sync events
   useEffect(() => {
-    const loadCount = async () => {
-      const count = await CommunitiesDataManager.getUnsyncedCount();
-      setUnsyncedCount(count);
-    };
     loadCount();
-  }, []);
+    // Refresh badge when sync completes
+    const unsubscribe = syncEmitter.on('syncComplete', loadCount);
+    return () => unsubscribe();
+  }, [loadCount]);
 
   return (
     <View>
       <MaterialCommunityIcons name="account-group" size={size} color={color} />
       {unsyncedCount > 0 && (
-        <View style={badgeStyles.badge}>
-          <Text style={badgeStyles.badgeText}>{unsyncedCount}</Text>
+        <View style={[badgeStyles.badge, { backgroundColor: colors.status.pending.fg, borderColor: colors.bg.card }]}>
+          <Text style={[badgeStyles.badgeText, { color: colors.text.inverse }]}>{unsyncedCount}</Text>
         </View>
       )}
     </View>
@@ -54,7 +57,6 @@ const badgeStyles = StyleSheet.create({
     position: 'absolute',
     right: -8,
     top: -4,
-    backgroundColor: '#FF9800',
     borderRadius: 10,
     minWidth: 18,
     height: 18,
@@ -62,23 +64,22 @@ const badgeStyles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
   },
   badgeText: {
-    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
   },
 });
 
 export default function MainTabNavigator() {
+  const { colors } = useTheme();
   return (
     <Tab.Navigator
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.primary,
+          backgroundColor: colors.accent.header,
         },
-        headerTintColor: colors.textOnPrimary,
+        headerTintColor: '#FFFFFF',
         headerTitleStyle: {
           fontWeight: '600',
           fontSize: 17,
@@ -89,15 +90,15 @@ export default function MainTabNavigator() {
         <BottomNavigation.Bar
           navigationState={state}
           safeAreaInsets={insets}
-          activeColor={colors.primary}
-          inactiveColor={colors.textSecondary}
+          activeColor={colors.accent.primary}
+          inactiveColor={colors.text.secondary}
           activeIndicatorStyle={{
-            backgroundColor: colors.primarySurface,
+            backgroundColor: colors.accent.muted,
           }}
           style={{
-            backgroundColor: colors.surface,
+            backgroundColor: colors.bg.card,
             borderTopWidth: 1,
-            borderTopColor: colors.divider,
+            borderTopColor: colors.border.default,
           }}
           onTabPress={({ route, preventDefault }) => {
             const event = navigation.emit({

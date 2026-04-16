@@ -4,13 +4,15 @@ const Family = require('../models/Family');
 const Beneficiary = require('../models/Beneficiary');
 const HealthRecord = require('../models/HealthRecord');
 const Document = require('../models/Document');
+const DailyTracking = require('../models/DailyTracking');
 const { authenticateToken, enforceAWCScope } = require('../middleware/auth');
 
 const MODELS = {
   families: Family,
   beneficiaries: Beneficiary,
   health_records: HealthRecord,
-  documents: Document
+  documents: Document,
+  daily_tracking: DailyTracking
 };
 
 const mapToClient = (table, record) => {
@@ -51,6 +53,12 @@ const mapToClient = (table, record) => {
     file_name: record.fileName, file_size: record.fileSize, uploaded_by: record.uploadedBy,
     is_uploaded: record.isUploaded
   };
+
+  if (table === 'daily_tracking') return {
+    ...base, tracking_date: record.trackingDate, opened_on_time: record.openedOnTime,
+    attendance_count: record.attendanceCount, hcm_count: record.hcmCount,
+    snack_count: record.snackCount, recorded_by: record.recordedBy
+  };
 };
 
 const mapToBackend = (table, record, awcCode) => {
@@ -84,6 +92,12 @@ const mapToBackend = (table, record, awcCode) => {
     docType: record.doc_type, localUri: record.local_uri, cloudUrl: record.cloud_url,
     fileName: record.file_name, fileSize: record.file_size, uploadedBy: record.uploaded_by,
     isUploaded: record.is_uploaded
+  };
+
+  if (table === 'daily_tracking') return {
+    ...base, trackingDate: record.tracking_date, openedOnTime: record.opened_on_time,
+    attendanceCount: record.attendance_count, hcmCount: record.hcm_count,
+    snackCount: record.snack_count, recordedBy: record.recorded_by
   };
 };
 

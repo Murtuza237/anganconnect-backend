@@ -25,6 +25,9 @@ export default class Beneficiary extends Model {
   @field('husband_name') husbandName;
   @field('is_first_pregnancy') isFirstPregnancy;
   @field('awc_code') awcCode;
+  @field('home_visit_completed') homeVisitCompleted;
+  @field('counselling_done') counsellingDone;
+  @field('next_visit_date') nextVisitDate;
   @field('is_synced') isSynced;
   @field('is_deleted') isDeleted;
   @readonly @date('created_at') createdAt;

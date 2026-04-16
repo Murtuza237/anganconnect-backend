@@ -2,7 +2,8 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, typography } from '../theme/theme';
 
 const getCategoryLabel = (category) => {
   switch (category) {
@@ -24,27 +25,29 @@ const getCategoryIcon = (category) => {
   }
 };
 
-const getCategoryColor = (category) => {
+const getCategoryColor = (category, colors) => {
   switch (category) {
-    case 'child_0_5': return '#7C4DFF';
-    case 'pregnant': return '#EC407A';
-    case 'lactating': return '#42A5F5';
-    default: return colors.textSecondary;
+    case 'child_0_5': return colors.accent.primary;
+    case 'pregnant': return colors.status.mam.fg;
+    case 'lactating': return colors.status.normal.fg;
+    default: return colors.text.secondary;
   }
 };
 
-const getNutritionBadgeStyle = (status) => {
+const getNutritionBadgeStyle = (status, colors) => {
   switch (status) {
-    case 'SAM': return { bg: colors.dangerLight, color: colors.danger, label: 'SAM' };
-    case 'MAM': return { bg: colors.warningLight, color: colors.warning, label: 'MAM' };
-    case 'Normal': return { bg: colors.successLight, color: colors.success, label: 'Normal' };
+    case 'SAM': return { bg: colors.status.sam.bg, color: colors.status.sam.fg, label: 'SAM' };
+    case 'MAM': return { bg: colors.status.mam.bg, color: colors.status.mam.fg, label: 'MAM' };
+    case 'Normal': return { bg: colors.status.normal.bg, color: colors.status.normal.fg, label: 'Normal' };
     default: return null;
   }
 };
 
 export default function MemberListItem({ member, onPress, expanded }) {
-  const nutritionBadge = getNutritionBadgeStyle(member.nutritionStatus);
-  const catColor = getCategoryColor(member.category);
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
+  const nutritionBadge = getNutritionBadgeStyle(member.nutritionStatus, colors);
+  const catColor = getCategoryColor(member.category, colors);
 
   return (
     <TouchableOpacity
@@ -88,7 +91,7 @@ export default function MemberListItem({ member, onPress, expanded }) {
         <MaterialCommunityIcons
           name={expanded ? 'chevron-up' : 'chevron-down'}
           size={20}
-          color={colors.disabled}
+          color={colors.text.disabled}
         />
       </View>
 
@@ -97,17 +100,17 @@ export default function MemberListItem({ member, onPress, expanded }) {
         <View style={styles.expandedContainer}>
           <View style={styles.healthGrid}>
             <View style={styles.healthItem}>
-              <MaterialCommunityIcons name="scale-bathroom" size={16} color={colors.primary} />
+              <MaterialCommunityIcons name="scale-bathroom" size={16} color={colors.accent.primary} />
               <Text style={styles.healthValue}>{member.weight} kg</Text>
               <Text style={styles.healthLabel}>Weight</Text>
             </View>
             <View style={styles.healthItem}>
-              <MaterialCommunityIcons name="human-male-height" size={16} color={colors.info} />
+              <MaterialCommunityIcons name="human-male-height" size={16} color={colors.info || colors.accent.secondary} />
               <Text style={styles.healthValue}>{member.height} cm</Text>
               <Text style={styles.healthLabel}>Height</Text>
             </View>
             <View style={styles.healthItem}>
-              <MaterialCommunityIcons name="tape-measure" size={16} color={colors.secondary} />
+              <MaterialCommunityIcons name="tape-measure" size={16} color={colors.accent.muted} />
               <Text style={styles.healthValue}>{member.muac} mm</Text>
               <Text style={styles.healthLabel}>MUAC</Text>
             </View>
@@ -119,17 +122,17 @@ export default function MemberListItem({ member, onPress, expanded }) {
         <View style={styles.expandedContainer}>
           <View style={styles.healthGrid}>
             <View style={styles.healthItem}>
-              <MaterialCommunityIcons name="calendar-heart" size={16} color="#EC407A" />
+              <MaterialCommunityIcons name="calendar-heart" size={16} color={colors.status.mam.fg} />
               <Text style={styles.healthValue}>{new Date(member.lmp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
               <Text style={styles.healthLabel}>LMP</Text>
             </View>
             <View style={styles.healthItem}>
-              <MaterialCommunityIcons name="calendar-star" size={16} color={colors.primary} />
+              <MaterialCommunityIcons name="calendar-star" size={16} color={colors.status.normal.fg} />
               <Text style={styles.healthValue}>{new Date(member.edd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
               <Text style={styles.healthLabel}>EDD</Text>
             </View>
             <View style={styles.healthItem}>
-              <MaterialCommunityIcons name="hospital-box" size={16} color={colors.info} />
+              <MaterialCommunityIcons name="hospital-box" size={16} color={colors.accent.primary} />
               <Text style={styles.healthValue}>{member.ancVisits}</Text>
               <Text style={styles.healthLabel}>ANC Visits</Text>
             </View>
@@ -140,13 +143,13 @@ export default function MemberListItem({ member, onPress, expanded }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    backgroundColor: colors.bg.card,
+    borderBottomColor: colors.border.default,
   },
   mainRow: {
     flexDirection: 'row',
@@ -174,6 +177,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontWeight: '600',
     flex: 1,
+    color: colors.text.primary,
   },
   nutritionBadge: {
     flexDirection: 'row',
@@ -194,6 +198,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     ...typography.caption,
+    color: colors.text.secondary,
     marginBottom: 3,
   },
   categoryTag: {
@@ -209,9 +214,9 @@ const styles = StyleSheet.create({
   expandedContainer: {
     marginTop: spacing.md,
     marginLeft: 52,
-    backgroundColor: colors.background,
     borderRadius: borderRadius.md,
     padding: spacing.md,
+    backgroundColor: colors.bg.screen,
   },
   healthGrid: {
     flexDirection: 'row',
@@ -224,10 +229,11 @@ const styles = StyleSheet.create({
   healthValue: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.text.primary,
   },
   healthLabel: {
     ...typography.caption,
+    color: colors.text.secondary,
     fontSize: 10,
   },
 });

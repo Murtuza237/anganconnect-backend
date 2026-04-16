@@ -2,9 +2,13 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 
 export default function VillageCard({ village, onPress }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const formatDate = (dateStr) => {
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -56,14 +60,14 @@ export default function VillageCard({ village, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
     maxWidth: '50%',
     padding: spacing.sm,
   },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg.card,
     borderRadius: borderRadius.md,
     padding: spacing.lg,
     ...shadows.md,
@@ -78,12 +82,12 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: borderRadius.xl,
-    backgroundColor: colors.surfaceVariant,
+    backgroundColor: colors.bg.elevated,
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconActive: {
-    backgroundColor: colors.primarySurface,
+    backgroundColor: colors.accent.muted,
   },
   activeDot: {
     position: 'absolute',
@@ -92,12 +96,13 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.success,
+    backgroundColor: colors.status.normal.fg,
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: colors.bg.card,
   },
   name: {
     ...typography.h3,
+    color: colors.text.primary,
     fontSize: 15,
     textAlign: 'center',
     marginBottom: spacing.sm,
@@ -115,13 +120,14 @@ const styles = StyleSheet.create({
   },
   statText: {
     ...typography.caption,
+    color: colors.text.secondary,
     fontSize: 11,
   },
   pendingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: colors.warningLight,
+    backgroundColor: colors.status.pending.bg,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: borderRadius.full,
@@ -130,10 +136,11 @@ const styles = StyleSheet.create({
   pendingText: {
     fontSize: 10,
     fontWeight: '600',
-    color: colors.warning,
+    color: colors.status.pending.fg,
   },
   lastVisited: {
     ...typography.caption,
+    color: colors.text.disabled,
     fontSize: 10,
     marginTop: 2,
   },

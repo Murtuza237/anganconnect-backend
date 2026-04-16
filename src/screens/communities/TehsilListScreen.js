@@ -9,9 +9,11 @@ import SyncStatusBar from '../../components/SyncStatusBar';
 import useAuthStore from '../../store/authStore';
 import useSyncStore from '../../store/syncStore';
 import CommunitiesDataManager from '../../services/CommunitiesDataManager';
-import { colors, spacing, borderRadius, typography, shadows } from '../../theme/theme';
+import { useTheme } from '../../theme/ThemeContext';
+import { spacing, borderRadius, typography, shadows } from '../../theme/theme';
 
 const TehsilListScreen = ({ tehsils, awcCode, navigation }) => {
+  const { colors, isDark } = useTheme();
   const user = useAuthStore((state) => state.user);
   const { t } = useTranslation();
   const { pendingCount, lastSyncTime } = useSyncStore();
@@ -100,8 +102,8 @@ const TehsilListScreen = ({ tehsils, awcCode, navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.primaryDark} />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.accent.header} />
 
       <FlatList
         data={filteredTehsils}
@@ -125,27 +127,27 @@ const TehsilListScreen = ({ tehsils, awcCode, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   listContent: { paddingBottom: spacing.xxl },
-  banner: { backgroundColor: colors.surface, marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: borderRadius.lg, padding: spacing.lg, ...shadows.md },
+  banner: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: borderRadius.lg, padding: spacing.lg, ...shadows.md },
   bannerContent: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
-  bannerIcon: { width: 48, height: 48, borderRadius: borderRadius.md, backgroundColor: colors.primarySurface, justifyContent: 'center', alignItems: 'center', marginRight: spacing.md },
+  bannerIcon: { width: 48, height: 48, borderRadius: borderRadius.md, justifyContent: 'center', alignItems: 'center', marginRight: spacing.md },
   bannerText: { flex: 1 },
   bannerTitle: { ...typography.h2, marginBottom: 2 },
   bannerSubtitle: { ...typography.bodySmall },
-  quickStats: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: borderRadius.md, padding: spacing.md },
+  quickStats: { flexDirection: 'row', borderRadius: borderRadius.md, padding: spacing.md },
   quickStatItem: { flex: 1, alignItems: 'center' },
-  quickStatValue: { fontSize: 20, fontWeight: '800', color: colors.primary },
+  quickStatValue: { fontSize: 20, fontWeight: '800' },
   quickStatLabel: { ...typography.caption, fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.3 },
-  quickStatDivider: { width: 1, backgroundColor: colors.divider, marginVertical: 2 },
+  quickStatDivider: { width: 1, marginVertical: 2 },
   searchContainer: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm },
-  searchBar: { backgroundColor: colors.surface, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.divider, height: 44 },
+  searchBar: { borderRadius: borderRadius.md, borderWidth: 1, height: 44 },
   searchInput: { fontSize: 14, minHeight: 44 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   sectionTitle: { ...typography.label },
-  sectionCountBadge: { backgroundColor: colors.primarySurface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: borderRadius.full },
-  sectionCount: { ...typography.caption, color: colors.primary, fontWeight: '600', fontSize: 11 },
-  separator: { height: 1, backgroundColor: colors.divider, marginLeft: 84 },
+  sectionCountBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: borderRadius.full },
+  sectionCount: { ...typography.caption, fontWeight: '600', fontSize: 11 },
+  separator: { height: 1, marginLeft: 84 },
 });
 
 const EnhancedTehsilListScreen = withObservables(['awcCode'], ({ awcCode }) => ({

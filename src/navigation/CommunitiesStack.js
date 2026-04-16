@@ -4,22 +4,32 @@ import TehsilListScreen from '../screens/communities/TehsilListScreen';
 import VillageListScreen from '../screens/communities/VillageListScreen';
 import FamilyListScreen from '../screens/communities/FamilyListScreen';
 import FamilyProfileScreen from '../screens/communities/FamilyProfileScreen';
+import MemberProfileScreen from '../screens/communities/MemberProfileScreen';
 import useWorkerType from '../hooks/useWorkerType';
-import { colors, typography } from '../theme/theme';
+import useAuthStore from '../store/authStore';
+import { useTheme } from '../theme/ThemeContext';
 
 const Stack = createNativeStackNavigator();
 
 export default function CommunitiesStack() {
+  const { colors } = useTheme();
   const { isUrban, labels, awcCode } = useWorkerType();
+  const user = useAuthStore((state) => state.user);
+  const role = user?.role || 'worker';
+
+  // Workers always go directly to their village's family list
+  // Supervisors / admins see the full Tehsil → Village → Family drill-down
+  const isWorker = role === 'worker';
+  const skipDrillDown = isWorker || isUrban;
 
   return (
     <Stack.Navigator
-      initialRouteName={isUrban ? 'FamilyList' : 'TehsilList'}
+      initialRouteName={skipDrillDown ? 'FamilyList' : 'TehsilList'}
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.primary,
+          backgroundColor: colors.accent.header,
         },
-        headerTintColor: colors.textOnPrimary,
+        headerTintColor: '#FFFFFF',
         headerTitleStyle: {
           fontWeight: '600',
           fontSize: 17,
@@ -28,7 +38,7 @@ export default function CommunitiesStack() {
         animation: 'slide_from_right',
       }}
     >
-      {!isUrban && (
+      {!skipDrillDown && (
         <>
           <Stack.Screen
             name="TehsilList"
@@ -49,9 +59,15 @@ export default function CommunitiesStack() {
       <Stack.Screen
         name="FamilyList"
         component={FamilyListScreen}
-        initialParams={isUrban ? { villageName: labels.location } : {}}
+        initialParams={
+          skipDrillDown
+            ? { villageName: user?.villageName || labels.location }
+            : {}
+        }
         options={({ route }) => ({
-          headerTitle: isUrban ? 'Ward Families' : (route.params?.villageName || 'Families'),
+          headerTitle: skipDrillDown
+            ? (isUrban ? 'Ward Families' : (user?.villageName || 'My Village'))
+            : (route.params?.villageName || 'Families'),
         })}
       />
       <Stack.Screen
@@ -59,6 +75,13 @@ export default function CommunitiesStack() {
         component={FamilyProfileScreen}
         options={({ route }) => ({
           headerTitle: route.params?.familyName || 'Family Profile',
+        })}
+      />
+      <Stack.Screen
+        name="MemberProfile"
+        component={MemberProfileScreen}
+        options={({ route }) => ({
+          headerTitle: route.params?.memberName || 'Member Profile',
         })}
       />
     </Stack.Navigator>

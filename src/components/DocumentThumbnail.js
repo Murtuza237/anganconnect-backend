@@ -2,9 +2,13 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 
 export default function DocumentThumbnail({ document, onPress }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const isUploaded = document.status === 'uploaded';
 
   const formatDate = (dateStr) => {
@@ -75,25 +79,25 @@ export default function DocumentThumbnail({ document, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     width: '33.33%',
     padding: spacing.sm,
   },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg.card,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     alignItems: 'center',
     ...shadows.sm,
     minHeight: 120,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: colors.border.default,
   },
   cardMissing: {
     borderWidth: 1.5,
-    borderColor: colors.warning,
-    backgroundColor: '#FFFBF5',
+    borderColor: colors.status.mam.fg,
+    backgroundColor: colors.bg.elevated,
   },
   statusBadge: {
     position: 'absolute',
@@ -122,12 +126,13 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textPrimary,
+    color: colors.text.primary,
     textAlign: 'center',
     marginBottom: 2,
   },
   dateText: {
     ...typography.caption,
+    color: colors.text.disabled,
     fontSize: 9,
   },
   uploadPrompt: {
@@ -138,6 +143,6 @@ const styles = StyleSheet.create({
   uploadText: {
     fontSize: 10,
     fontWeight: '600',
-    color: colors.secondary,
+    color: colors.accent.primary,
   },
 });

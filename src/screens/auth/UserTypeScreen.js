@@ -52,7 +52,7 @@ export default function UserTypeScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#388E3C" />
+      <StatusBar barStyle="light-content" backgroundColor={colors.accent.header} />
 
       {/* ─── Header ─── */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>

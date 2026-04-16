@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import useAuthStore from '../../store/authStore';
 import SessionManager from '../../services/SessionManager';
 import { colors, spacing, borderRadius, shadows } from '../../theme/theme';
+import LanguageToggle from '../../components/LanguageToggle';
 
 export default function LoginScreen({ route, navigation }) {
   const { userType, userTypeLabel, apiRole } = route.params;
@@ -155,7 +156,7 @@ export default function LoginScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#388E3C" />
+      <StatusBar barStyle="light-content" backgroundColor={colors.accent.header} />
 
       {/* ─── Header ─── */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
@@ -167,8 +168,11 @@ export default function LoginScreen({ route, navigation }) {
           <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('auth.signIn')}</Text>
-        <View style={styles.roleBadge}>
-          <Text style={styles.roleBadgeText}>{roleBadgeText}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <LanguageToggle />
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleBadgeText}>{roleBadgeText}</Text>
+          </View>
         </View>
       </View>
 

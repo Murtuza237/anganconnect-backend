@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ScrollView, StyleSheet, StatusBar } from 'react-native';
+import { View, ScrollView, StyleSheet, StatusBar, TouchableOpacity, Alert } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -10,9 +10,15 @@ import StatTile from '../components/StatTile';
 import SyncStatusBar from '../components/SyncStatusBar';
 import useAuthStore from '../store/authStore';
 import useWorkerType from '../hooks/useWorkerType';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+import { spacing, borderRadius, shadows, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { useNavigation } from '@react-navigation/native';
+import SyncService from '../services/SyncService';
 
 const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSyncCount, lastSyncTime }) => {
+  const { colors } = useTheme();
+  const navigation = useNavigation();
+  const styles = getStyles(colors);
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const logout = useAuthStore((state) => state.logout);
@@ -33,7 +39,7 @@ const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSy
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.primaryDark} />
+      <StatusBar barStyle="light-content" backgroundColor={colors.accent.header} />
 
       <SyncStatusBar
         lastSync={lastSyncTime}
@@ -98,16 +104,28 @@ const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSy
         </View>
         <View style={styles.actionsRow}>
           {[
-            { icon: 'account-plus', label: t('home.addBeneficiary'), color: colors.primary },
-            { icon: 'clipboard-pulse', label: t('home.recordHealthData'), color: colors.secondary },
-            { icon: 'cloud-sync', label: t('home.syncData'), color: colors.info },
+            { icon: 'account-plus', label: t('home.addBeneficiary'), color: colors.primary, action: () => navigation.navigate('AddBeneficiary') },
+            { icon: 'clipboard-pulse', label: t('home.recordHealthData'), color: colors.secondary, action: () => navigation.navigate('RecordHealthData') },
+            { icon: 'cloud-sync', label: t('home.syncData'), color: colors.info, action: async () => {
+              const res = await SyncService.sync();
+              if (res.success) {
+                Alert.alert(t('common.success') || 'Success', t('home.syncComplete') || 'Sync Complete');
+              } else {
+                Alert.alert(t('common.error') || 'Error', res.reason === 'offline' ? (t('common.offline') || 'Offline') : (t('home.syncFailed') || 'Sync Failed'));
+              }
+            }},
           ].map((action, index) => (
-            <View key={index} style={styles.actionButton}>
+            <TouchableOpacity 
+              key={index} 
+              style={styles.actionButton}
+              onPress={action.action}
+              activeOpacity={0.7}
+            >
               <View style={[styles.actionIcon, { backgroundColor: action.color + '15' }]}>
                 <MaterialCommunityIcons name={action.icon} size={26} color={action.color} />
               </View>
               <Text style={styles.actionLabel}>{action.label.replace(' ', '\n')}</Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
 
@@ -146,7 +164,7 @@ export default function HomeScreen() {
   return <EnhancedHomeScreen awcCode={user?.awcCode || 'AWC-001'} lastSyncTime={lastSyncTime || new Date().toISOString()} />;
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

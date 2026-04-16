@@ -7,14 +7,21 @@ export default {
     noData: 'कोई डेटा नहीं मिला',
     retry: 'पुन: प्रयास करें',
     error: 'त्रुटि',
-    errorDesc: 'कुछ गलत हो गया।'
+    errorDesc: 'कुछ गलत हो गया।',
+    never: 'कभी नहीं',
+    noMobile: 'कोई मोबाइल नहीं',
+    editHint: 'संपादन जल्द आ रहा है!',
+    total: 'कुल',
+    online: 'ऑनलाइन',
+    offline: 'ऑफलाइन',
+    success: 'सफलता',
   },
   error: {
     title: 'कुछ गलत हो गया',
     subtitle: 'एक अप्रत्याशित त्रुटि हुई। हमारी टीम को सूचित कर दिया गया है।',
     contactSupport: 'सहायता केंद्र से संपर्क करें',
     noInternet: 'कोई इंटरनेट कनेक्शन नहीं',
-    noInternetDesc: 'कृपया अपना कनेक्शन जांचें और पुन: प्रयास करें।'
+    noInternetDesc: 'कृपया अपना कनेक्शन जांचें और पुन: प्रयास करें।',
   },
   auth: {
     signIn: 'साइन इन करें',
@@ -32,7 +39,7 @@ export default {
     loginFailed: 'लॉगिन विफल रहा। कृपया अपनी जानकारी जांचें और पुनः प्रयास करें।',
     worker: 'कार्यकर्ता',
     supervisor: 'सुपरवाइजर',
-    beneficiary: 'हितग्राही'
+    beneficiary: 'हितग्राही',
   },
   home: {
     welcome: 'नमस्ते',
@@ -44,7 +51,9 @@ export default {
     addBeneficiary: 'लाभार्थी जोड़ें',
     recordHealthData: 'स्वास्थ्य डेटा दर्ज करें',
     syncData: 'सिंक डेटा',
-    tasksForToday: 'आज के दौरे के लिए लंबित कार्य'
+    syncComplete: 'सिंक्रोनाइज़ेशन पूरा हुआ',
+    syncFailed: 'सिंक्रोनाइज़ेशन विफल रहा',
+    tasksForToday: 'इस सप्ताह दौरे बाकी हैं',
   },
   communities: {
     title: 'समुदाय',
@@ -56,15 +65,25 @@ export default {
     families: 'परिवार',
     beneficiaries: 'लाभार्थी',
     pending: 'लंबित',
+    months: 'महीने',
+    months_one: 'महीना',
+    months_other: 'महीने',
     searchPlaceholder: 'नाम, मोबाइल से खोजें...',
     familyFound: 'परिवार मिला',
     familiesFound: 'परिवार मिले',
     addFamily: 'परिवार जोड़ें',
     all: 'सभी',
-    children: 'बच्चे 0-5',
+    children: 'बच्चे 0-6',
     pregnant: 'गर्भवती',
     lactating: 'धात्री',
-    alerts: 'अलर्ट'
+    adolescent: 'किशोर',
+    alerts: 'अलर्ट',
+    tryAdjusting: 'अपनी खोज या फ़िल्टर बदलकर देखें',
+    allTehsils: 'सभी तहसीलें',
+    offlineBanner: 'आप ऑफलाइन हैं। कैश्ड डेटा दिखाया जा रहा है।',
+    pullToRefresh: 'सिंक हो रहा है...',
+    listView: 'सूची',
+    mapView: 'नक्शा',
   },
   profile: {
     title: 'प्रोफ़ाइल और सेटिंग्स',
@@ -90,7 +109,8 @@ export default {
     lastUpdate: 'पिछला अपडेट',
     familyMembers: 'परिवार के सदस्य',
     activityTimeline: 'गतिविधि समयरेखा',
-    events: 'घटनाएँ'
+    events: 'घटनाएँ',
+    viewFullProfile: 'पूर्ण प्रोफ़ाइल देखें',
   },
   documents: {
     title: 'दस्तावेज',
@@ -104,7 +124,7 @@ export default {
     connecting: 'डिजीलॉकर से जुड़ रहा है',
     digiSuccess: 'डिजीलॉकर सफलतापूर्वक जुड़ गया! सिंक हो रहा है...',
     digiError: 'डिजीलॉकर त्रुटि',
-    progress: 'प्रगति'
+    progress: 'प्रगति',
   },
   health: {
     records: 'स्वास्थ्य रिकॉर्ड',
@@ -128,13 +148,33 @@ export default {
     save: 'सहेजें',
     savedSuccess: '{{name}} के लिए माप सहेजा गया',
     noMatchingChildren: 'कोई मिलान करने वाले बच्चे नहीं',
-    weightTrajectory: 'आयु के अनुसार वजन का रुझान',
-    whoMedian: 'WHO औसत',
+    weightTrajectory: 'वजन-आयु चार्ट',
+    whoMedian: 'WHO माध्य',
     childWeight: 'बच्चे का वजन',
-    measurementNo: 'मापन क्रमांक',
+    months_one: 'महीना',
+    months_other: 'महीने',
+    measurementNo: 'माप #',
     recentMeasurements: 'हाल के माप',
     needMoreData: 'ट्रेंड लाइन बनाने के लिए कम से कम 2 माप आवश्यक हैं।',
-    unknown: 'अज्ञात'
+    unknown: 'अज्ञात',
+    status: {
+      sam: 'SAM (गंभीर)',
+      mam: 'MAM (मध्यम)',
+      normal: 'सामान्य',
+    },
+  },
+  beneficiary: {
+    types: {
+      child: 'बच्चा (0-6 वर्ष)',
+      pregnant: 'गर्भवती',
+      lactating: 'धात्री',
+      adolescent: 'किशोर',
+      adult: 'वयस्क',
+    },
+    gender: {
+      male: 'पुरुष',
+      female: 'महिला',
+    },
   },
   actions: {
     addUpdate: 'अपडेट जोड़ें',
@@ -145,21 +185,21 @@ export default {
     logHome: 'होम विजिट लॉग करें',
     recordNutrition: 'पोषण रिकॉर्ड करें',
     uploadHint: 'अपलोड करने के लिए, दस्तावेज़ टैब पर जाएँ और खाली कार्ड पर टैप करें।',
-    savedLocally: 'स्थानीय रूप से सहेजा गया'
+    savedLocally: 'स्थानीय रूप से सहेजा गया',
   },
   dailyTracking: {
     title: 'दैनिक ट्रैकिंग',
     openedOnTime: 'क्या आंगनवाड़ी समय पर खुली?',
     openedOnTimeDesc: 'क्या केंद्र मानक समय पर खुला था?',
     attendance: 'दैनिक उपस्थिति',
-    attendanceDesc: 'नामांकित कुल बच्चे 3-6 वर्ष',
+    attendanceDesc: 'नामांकित कुल बच्चे',
     presentToday: 'आज उपस्थित बच्चे',
     nutrition: 'पोषण (गर्म पका हुआ भोजन और नाश्ता)',
     hcm: 'HCM मिला',
     morningSnack: 'सुबह का नाश्ता मिला',
     submitTracking: 'ट्रैकिंग जमा करें',
     saveSuccess: 'दैनिक ट्रैकिंग सफलतापूर्वक सहेजी गई!',
-    saveError: 'दैनिक ट्रैकिंग डेटा सहेजने में विफल।'
+    saveError: 'दैनिक ट्रैकिंग डेटा सहेजने में विफल।',
   },
   security: {
     setPinTitle: 'ऐप पिन सेट करें',
@@ -173,6 +213,22 @@ export default {
     pinSuccess: 'ऐप पिन सफलतापूर्वक सेट हो गया है',
     pinRemoved: 'ऐप पिन हटा दिया गया है।',
     forgotPin: 'पिन भूल गए?',
-    forgotPinWarning: 'यदि आप अपना पिन भूल गए हैं, तो आपको लॉग आउट करना होगा। सभी सिंक न किया गया डेटा खो जाएगा। क्या आप वाकई?’'
-  }
+    forgotPinWarning: 'यदि आप अपना पिन भूल गए हैं, तो आपको लॉग आउट करना होगा। सभी सिंक न किया गया डेटा खो जाएगा। क्या आप वाकई?',
+  },
+  memberProfile: {
+    dob: 'जन्म तिथि',
+    age: 'उम्र',
+    gender: 'लिंग',
+    aadhaarLast4: 'आधार (अंतिम 4)',
+    pregnancyDetails: 'गर्भावस्था विवरण',
+    healthTimeline: 'स्वास्थ्य मापदंड समयरेखा',
+    servicesThisMonth: 'इस माह की सेवाएं',
+    uploadedDocuments: 'अपलोड किए गए दस्तावेज',
+    noDocuments: 'कोई दस्तावेज अभी तक अपलोड नहीं किए गए',
+    addDocument: 'दस्तावेज जोड़ें',
+    addDocHint: 'दस्तावेज अपलोड जल्द आ रहा है!',
+    personalDetails: 'व्यक्तिगत विवरण',
+    servicesReceived: 'प्राप्त सेवाएं',
+    viewFullscreen: 'पूर्ण स्क्रीन में देखने के लिए टैप करें',
+  },
 };

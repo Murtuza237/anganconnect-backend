@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { database } from '../database';
 import ApiClient from './ApiClient';
 import DocumentService from './DocumentService';
+import syncEmitter from '../store/syncEmitter';
 
 class SyncService {
   async sync() {
@@ -40,6 +41,9 @@ class SyncService {
         // Run sync again to push updated document `isUploaded` flags to server if Firebase succeeded
         // await synchronize({ database, ... });
       }
+
+      // Notify UI
+      syncEmitter.emit('syncComplete');
 
       return { success: true };
     } catch (error) {

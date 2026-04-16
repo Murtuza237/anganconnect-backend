@@ -2,7 +2,9 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 
 const formatTimeAgo = (dateStr) => {
   const now = new Date();
@@ -20,6 +22,8 @@ const formatTimeAgo = (dateStr) => {
 };
 
 export default function TehsilCard({ tehsil, onPress }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   return (
     <TouchableOpacity
       style={styles.container}
@@ -63,11 +67,11 @@ export default function TehsilCard({ tehsil, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg.card,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
     minHeight: 80,
@@ -91,10 +95,12 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.h3,
+    color: colors.text.primary,
     flex: 1,
   },
   timestamp: {
     ...typography.caption,
+    color: colors.text.disabled,
     marginLeft: spacing.sm,
   },
   bottomRow: {
@@ -102,6 +108,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...typography.bodySmall,
+    color: colors.text.secondary,
   },
   statsRow: {
     flexDirection: 'row',

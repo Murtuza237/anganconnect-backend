@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { View, FlatList, StyleSheet, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import { Text, Searchbar, Chip, Button, Snackbar, ActivityIndicator } from 'react-native-paper';
+import { Text, Searchbar, Chip, Button, Snackbar, ActivityIndicator, IconButton } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { withObservables } from '@nozbe/watermelondb/react';
@@ -9,7 +9,12 @@ import { useNavigation } from '@react-navigation/native';
 import { database } from '../database';
 import useAuthStore from '../store/authStore';
 import HealthRecordService from '../services/HealthRecordService';
-import { colors, spacing, borderRadius, typography, shadows } from '../theme/theme';
+import EmptyState from '../components/EmptyState';
+import InitialsAvatar from '../components/InitialsAvatar';
+import StatusBadge from '../components/StatusBadge';
+import { useTheme } from '../theme/ThemeContext';
+import { formatAge, formatMeasurement } from '../utils/formatMeasurement';
+import { spacing, borderRadius, typography, shadows } from '../theme/theme';
 
 const getFilters = (t) => [
   { key: 'all', label: t('communities.all') },
@@ -18,6 +23,7 @@ const getFilters = (t) => [
 ];
 
 const BulkMeasurementItem = ({ member, latestHr, onSave }) => {
+  const { colors } = useTheme();
   const { t } = useTranslation();
   const [weight, setWeight] = useState(latestHr?.weight ? String(latestHr.weight) : '');
   const [loading, setLoading] = useState(false);
@@ -42,49 +48,48 @@ const BulkMeasurementItem = ({ member, latestHr, onSave }) => {
   };
 
   const getStatusColor = (status) => {
-    if (status === 'SAM') return colors.error;
-    if (status === 'MAM') return colors.warning;
-    return colors.success;
+    if (status === 'SAM') return colors.status.sam.fg;
+    if (status === 'MAM') return colors.status.mam.fg;
+    return colors.status.normal.fg;
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: colors.bg.card, borderColor: colors.border.default }]}>
       <View style={styles.cardHeader}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{member.name.substring(0, 2).toUpperCase()}</Text>
-        </View>
+        <InitialsAvatar name={member.name} size={40} />
         <View style={styles.userInfo}>
-          <Text style={styles.userName}>{member.name}</Text>
-          <Text style={styles.userDetail}>
-            {member.ageInMonths} {t('communities.months') || 'months'} · {member.gender === 'M' ? t('health.boy') : t('health.girl')}
+          <Text style={[styles.userName, { color: colors.text.primary }]}>{member.name}</Text>
+          <Text style={[styles.userDetail, { color: colors.text.secondary }]}>
+            {formatAge(member.dob)} · {member.gender === 'M' ? t('health.boy') : t('health.girl')}
           </Text>
         </View>
-        <View style={styles.statusBadge}>
-          <MaterialCommunityIcons 
-            name="circle" 
-            size={10} 
-            color={getStatusColor(latestHr?.nutritionStatus || 'Normal')} 
-            style={{ marginRight: 4 }}
-          />
-          <Text style={styles.statusText}>{latestHr?.nutritionStatus || t('health.unmeasured')}</Text>
-        </View>
+        <IconButton 
+          icon="pencil-outline" 
+          size={20} 
+          iconColor={colors.text.secondary}
+          onPress={() => navigation.navigate('RecordHealthData', { beneficiaryId: member.id })}
+          style={styles.editIcon}
+        />
+        <StatusBadge status={latestHr?.nutritionStatus?.toLowerCase() || 'normal'} />
       </View>
       
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>{t('health.weightKg')}</Text>
+          <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('health.weightKg')}</Text>
           <TextInput
-            style={styles.textInput}
+            style={[styles.textInput, { backgroundColor: colors.bg.elevated, borderColor: colors.border.default, color: colors.text.primary }]}
             keyboardType="decimal-pad"
             value={weight}
             onChangeText={setWeight}
             placeholder="e.g. 12.5"
+            placeholderTextColor={colors.text.disabled}
           />
         </View>
         <Button 
           mode="outlined" 
           onPress={() => navigation.navigate('GrowthChart', { beneficiaryId: member.id })}
-          style={styles.chartBtn}
+          style={[styles.chartBtn, { borderColor: colors.border.default }]}
+          textColor={colors.accent.primary}
         >
           {t('health.charts')}
         </Button>
@@ -94,6 +99,8 @@ const BulkMeasurementItem = ({ member, latestHr, onSave }) => {
           loading={loading}
           disabled={!weight || String(weight) === String(latestHr?.weight)}
           style={styles.saveBtn}
+          buttonColor={colors.accent.primary}
+          textColor={colors.text.inverse}
         >
           {t('health.save')}
         </Button>
@@ -103,6 +110,8 @@ const BulkMeasurementItem = ({ member, latestHr, onSave }) => {
 };
 
 const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
+  const { colors } = useTheme();
+  const navigation = useNavigation();
   const { t } = useTranslation();
   const FILTERS = getFilters(t);
   const [searchQuery, setSearchQuery] = useState('');
@@ -136,10 +145,25 @@ const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
   }, [memberData, searchQuery, activeFilter]);
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.container, { backgroundColor: colors.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t('health.bulkTitle')}</Text>
-        <Text style={styles.headerSubtitle}>{t('health.bulkSubtitle', { count: beneficiaries.length })}</Text>
+        <View style={styles.headerTopRow}>
+          <View>
+            <Text style={[styles.headerTitle, { color: colors.text.primary }]}>{t('health.records')}</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.text.secondary }]}>{t('health.bulkSubtitle', { count: beneficiaries.length })}</Text>
+          </View>
+          <Button 
+            mode="contained" 
+            icon="plus" 
+            onPress={() => navigation.navigate('RecordHealthData')}
+            style={styles.headerRecordBtn}
+            labelStyle={{ fontSize: 13 }}
+            buttonColor={colors.accent.primary}
+            textColor={colors.text.inverse}
+          >
+            Record New
+          </Button>
+        </View>
       </View>
 
       <View style={styles.searchContainer}>
@@ -147,9 +171,10 @@ const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
           placeholder={t('health.searchChild')}
           onChangeText={setSearchQuery}
           value={searchQuery}
-          style={styles.searchBar}
-          inputStyle={styles.searchInput}
-          iconColor={colors.textSecondary}
+          style={[styles.searchBar, { backgroundColor: colors.bg.card, borderColor: colors.border.default }]}
+          inputStyle={[styles.searchInput, { color: colors.text.primary }]}
+          placeholderTextColor={colors.text.secondary}
+          iconColor={colors.text.secondary}
           elevation={0}
         />
       </View>
@@ -165,8 +190,8 @@ const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
               mode={activeFilter === item.key ? 'flat' : 'outlined'}
               selected={activeFilter === item.key}
               onPress={() => setActiveFilter(item.key)}
-              style={[styles.filterChip, activeFilter === item.key && { backgroundColor: colors.primarySurface }]}
-              textStyle={[styles.filterChipText, activeFilter === item.key && { color: colors.primary, fontWeight: '700' }]}
+              style={[styles.filterChip, { backgroundColor: colors.bg.card, borderColor: colors.border.default }, activeFilter === item.key && { backgroundColor: colors.accent.muted, borderColor: colors.accent.primary }]}
+              textStyle={[styles.filterChipText, { color: colors.text.secondary }, activeFilter === item.key && { color: colors.accent.primary, fontWeight: '700' }]}
             >
               {item.label}
             </Chip>
@@ -187,10 +212,10 @@ const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
           />
         )}
         ListEmptyComponent={() => (
-          <View style={styles.emptyContainer}>
-            <MaterialCommunityIcons name="clipboard-text-outline" size={48} color={colors.disabled} />
-            <Text style={styles.emptyTitle}>{t('health.noMatchingChildren')}</Text>
-          </View>
+          <EmptyState
+            icon="clipboard-text-outline"
+            title={t('health.noMatchingChildren')}
+          />
         )}
       />
 
@@ -198,9 +223,9 @@ const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
         visible={!!snackMessage}
         onDismiss={() => setSnackMessage('')}
         duration={2000}
-        style={styles.snackbar}
+        style={[styles.snackbar, { backgroundColor: colors.bg.card }]}
       >
-        {snackMessage}
+        <Text style={{ color: colors.text.primary }}>{snackMessage}</Text>
       </Snackbar>
     </KeyboardAvoidingView>
   );
@@ -225,33 +250,34 @@ export default function HealthTrackerScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
   header: { padding: spacing.lg, paddingBottom: 0 },
-  headerTitle: { ...typography.h2, color: colors.textPrimary },
-  headerSubtitle: { ...typography.bodySmall, color: colors.textSecondary, marginTop: 4 },
+  headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  headerTitle: { ...typography.h2 },
+  headerSubtitle: { ...typography.bodySmall, marginTop: 4 },
+  headerRecordBtn: { borderRadius: borderRadius.md },
+  editIcon: { margin: 0, marginRight: -8 },
   searchContainer: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  searchBar: { backgroundColor: colors.surface, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.divider, height: 44 },
+  searchBar: { borderRadius: borderRadius.md, borderWidth: 1, height: 44 },
   searchInput: { fontSize: 14, minHeight: 44 },
   filterContainer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  filterChip: { marginRight: spacing.sm, borderRadius: borderRadius.full, backgroundColor: colors.surface, borderColor: colors.divider },
-  filterChipText: { fontSize: 13, color: colors.textSecondary },
+  filterChip: { marginRight: spacing.sm, borderRadius: borderRadius.full },
+  filterChipText: { fontSize: 13 },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  card: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.md, marginBottom: spacing.md, ...shadows.sm, borderWidth: 1, borderColor: colors.divider },
+  card: { borderRadius: borderRadius.lg, padding: spacing.md, marginBottom: spacing.md, ...shadows.sm, borderWidth: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, justifyContent: 'center', alignItems: 'center', marginRight: spacing.sm },
-  avatarText: { fontSize: 14, fontWeight: '700', color: colors.primaryDark },
+  avatar: { marginRight: spacing.sm },
+  avatarText: { fontSize: 14, fontWeight: '700' },
   userInfo: { flex: 1 },
   userName: { ...typography.h3, fontSize: 15 },
-  userDetail: { ...typography.caption, color: colors.textSecondary },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, paddingHorizontal: 8, paddingVertical: 4, borderRadius: borderRadius.full, borderWidth: 1, borderColor: colors.divider },
-  statusText: { fontSize: 10, fontWeight: '600', color: colors.textSecondary },
+  userDetail: { ...typography.caption },
+  statusBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: borderRadius.full, borderWidth: 1 },
+  statusText: { fontSize: 10, fontWeight: '600' },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   inputGroup: { flex: 1 },
   inputLabel: { ...typography.caption, marginBottom: 4 },
-  textInput: { height: 44, borderWidth: 1, borderColor: colors.divider, borderRadius: borderRadius.md, paddingHorizontal: spacing.md, backgroundColor: colors.background, fontSize: 16 },
+  textInput: { height: 44, borderWidth: 1, borderRadius: borderRadius.md, paddingHorizontal: spacing.md, fontSize: 16 },
   saveBtn: { borderRadius: borderRadius.md, height: 44, justifyContent: 'center' },
-  chartBtn: { borderRadius: borderRadius.md, height: 44, justifyContent: 'center', borderColor: colors.border },
-  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xxxl },
-  emptyTitle: { ...typography.h3, color: colors.textSecondary, marginTop: spacing.md },
-  snackbar: { backgroundColor: colors.textPrimary, marginBottom: 80 },
+  chartBtn: { borderRadius: borderRadius.md, height: 44, justifyContent: 'center' },
+  snackbar: { marginBottom: 80 },
 });

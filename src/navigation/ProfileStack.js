@@ -2,18 +2,19 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import ProfileScreen from '../screens/ProfileScreen';
 import PinSetupScreen from '../screens/auth/PinSetupScreen';
-import { colors } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 const Stack = createNativeStackNavigator();
 
 export default function ProfileStack() {
+  const { colors } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.primary,
+          backgroundColor: colors.accent.header,
         },
-        headerTintColor: colors.textOnPrimary,
+        headerTintColor: '#FFFFFF',
         headerTitleStyle: {
           fontWeight: '600',
           fontSize: 17,

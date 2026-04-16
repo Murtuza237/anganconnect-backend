@@ -2,32 +2,40 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 
 export default function StatTile({ icon, iconColor, value, label, bgColor }) {
+  const { colors } = useTheme();
+  const themeIconColor = iconColor || colors.accent.primary;
+
   return (
-    <View style={[styles.container, bgColor && { backgroundColor: bgColor }]}>
-      <View style={[styles.iconCircle, { backgroundColor: (iconColor || colors.primary) + '18' }]}>
+    <View style={[
+      styles.container, 
+      { backgroundColor: colors.bg.card, borderColor: colors.border.default },
+      bgColor && { backgroundColor: bgColor }
+    ]}>
+      <View style={[styles.iconCircle, { backgroundColor: themeIconColor + '18' }]}>
         <MaterialCommunityIcons
           name={icon}
           size={22}
-          color={iconColor || colors.primary}
+          color={themeIconColor}
         />
       </View>
-      <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label} numberOfLines={2}>{label}</Text>
+      <Text style={[styles.value, { color: colors.text.primary }]}>{value}</Text>
+      <Text style={[styles.label, { color: colors.text.secondary }]} numberOfLines={2}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.sm,
+    borderWidth: 1,
     flex: 1,
     minHeight: 100,
     margin: spacing.xs,
@@ -43,7 +51,6 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 22,
     fontWeight: '800',
-    color: colors.textPrimary,
     marginBottom: 2,
   },
   label: {
