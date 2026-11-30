@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import { Text, FAB, Snackbar, Portal, Modal, Button } from 'react-native-paper';
+import React, { useState, useCallback } from 'react';
+import { View, ScrollView, StyleSheet, TouchableOpacity, Alert, Image, Dimensions, Modal as RNModal } from 'react-native';
+import { Text, FAB, Snackbar, Portal, Modal as PaperModal, Button } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { withObservables } from '@nozbe/watermelondb/react';
 import { Q } from '@nozbe/watermelondb';
 import MemberListItem from '../../components/MemberListItem';
 import DocumentThumbnail from '../../components/DocumentThumbnail';
+import DocumentActionSheet from '../../components/DocumentActionSheet';
+import RenameDocumentModal from '../../components/RenameDocumentModal';
 import ActivityFeedItem from '../../components/ActivityFeedItem';
 import CommunitiesDataManager from '../../services/CommunitiesDataManager';
 import DigiLockerService from '../../services/DigiLockerService';
@@ -64,10 +66,120 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
   const [snackMessage, setSnackMessage] = useState('');
   const [actionSheetVisible, setActionSheetVisible] = useState(false);
 
+  // ─── Document management state ────────────────────────────
+  const [selectedDocument, setSelectedDocument] = useState(null);
+  const [docActionSheetVisible, setDocActionSheetVisible] = useState(false);
+  const [renameModalVisible, setRenameModalVisible] = useState(false);
+  const [deletingDocId, setDeletingDocId] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
   const showSnack = (msg) => {
     setSnackMessage(msg);
     setSnackVisible(true);
   };
+
+  // ─── Document action handlers ─────────────────────────────
+  const handleDocKebabPress = useCallback((doc) => {
+    // doc here has the merged shape from fullDocumentsList, need the actual WatermelonDB record
+    const wmDoc = documents.find(d => d.id === doc.id);
+    if (wmDoc) {
+      setSelectedDocument(wmDoc);
+      setDocActionSheetVisible(true);
+    }
+  }, [documents]);
+
+  const handleRename = useCallback((doc) => {
+    setSelectedDocument(doc);
+    setRenameModalVisible(true);
+  }, []);
+
+  const handleRenameConfirm = useCallback(async (newName) => {
+    if (!selectedDocument) return;
+    try {
+      await database.write(async () => {
+        await selectedDocument.update(d => {
+          d.documentName = newName;
+          d.isSynced = false;
+        });
+      });
+    } catch (err) {
+      showSnack(t('common.error'));
+    }
+  }, [selectedDocument, t]);
+
+  const handleReplace = useCallback(async (doc) => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.length > 0) {
+        const asset = result.assets[0];
+        const newFileName = asset.fileName || `doc_${Date.now()}.jpg`;
+        // Inline confirmation
+        Alert.alert(
+          t('documents.replaceFile'),
+          t('documents.replaceConfirm', { current: doc.displayName || doc.fileName, new: newFileName }),
+          [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('common.save'),
+              onPress: async () => {
+                try {
+                  await database.write(async () => {
+                    await doc.update(d => {
+                      d.localUri = asset.uri;
+                      d.fileName = newFileName;
+                      d.fileSize = asset.fileSize || 0;
+                      d.isUploaded = false;
+                      d.isSynced = false;
+                    });
+                  });
+                  showSnack(t('documents.queuedForUpload'));
+                } catch (err) {
+                  showSnack(t('common.error'));
+                }
+              },
+            },
+          ]
+        );
+      }
+    } catch (err) {
+      showSnack(t('common.error'));
+    }
+  }, [t]);
+
+  const handleDelete = useCallback((doc) => {
+    const docName = doc.displayName || doc.fileName || doc.docType;
+    Alert.alert(
+      t('documents.confirmDelete'),
+      t('documents.confirmDeleteMessage', { name: docName }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('documents.delete'),
+          style: 'destructive',
+          onPress: async () => {
+            // Set deleting flag to trigger exit animation
+            setDeletingDocId(doc.id);
+            // Wait for exit animation (250ms)
+            setTimeout(async () => {
+              try {
+                await database.write(async () => {
+                  await doc.markAsDeleted();
+                });
+                showSnack(t('documents.documentDeleted'));
+              } catch (err) {
+                showSnack(t('common.error'));
+              }
+              setDeletingDocId(null);
+            }, 280);
+          },
+        },
+      ]
+    );
+  }, [t]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return t('common.never') || 'Never';
@@ -93,16 +205,22 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
   const totalDocs = EXPECTED_DOCS.length;
 
   const fullDocumentsList = React.useMemo(() => {
-    return EXPECTED_DOCS.map(expected => {
+    const expectedList = EXPECTED_DOCS.map(expected => {
       const existing = documents.find(d => d.docType === expected.type);
       if (existing) {
         return {
           ...existing._raw,
+          id: existing.id,
           type: existing.docType,
           localUri: existing.localUri,
+          displayName: existing.displayName,
           icon: expected.icon,
           status: existing.isUploaded ? 'uploaded' : 'pending',
           isUploaded: existing.isUploaded,
+          isDigiLockerVerified: existing.isDigiLockerVerified,
+          source: existing.source,
+          fileName: existing.fileName,
+          docType: existing.docType,
         };
       }
       return {
@@ -113,6 +231,27 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
         isUploaded: false,
       };
     });
+
+    // Append any documents NOT matching expected types (e.g. 'Photo' from manual uploads)
+    const expectedTypes = EXPECTED_DOCS.map(e => e.type);
+    const extraDocs = documents
+      .filter(d => !expectedTypes.includes(d.docType))
+      .map(d => ({
+        ...d._raw,
+        id: d.id,
+        type: d.docType,
+        localUri: d.localUri,
+        displayName: d.displayName,
+        icon: d.localUri ? 'file-image' : 'file-document',
+        status: d.isUploaded ? 'uploaded' : 'pending',
+        isUploaded: d.isUploaded,
+        isDigiLockerVerified: d.isDigiLockerVerified,
+        source: d.source,
+        fileName: d.fileName,
+        docType: d.docType,
+      }));
+
+    return [...expectedList, ...extraDocs];
   }, [documents]);
 
   const renderProfileHeader = () => (
@@ -234,7 +373,9 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
             {/* Tap to view full profile */}
             {expandedMember === member.id && (
               <TouchableOpacity
-                style={[styles.viewProfileButton, { backgroundColor: colors.accent.header, borderColor: colors.accent.primary + '30' }]}
+                // BUG FIX: colors.accent.header is solid green (#16A34A) in light mode,
+                // making green text invisible. Use accent.muted for a light tinted background.
+                style={[styles.viewProfileButton, { backgroundColor: colors.accent.muted, borderColor: colors.accent.primary + '30' }]}
                 onPress={() => navigation.navigate('MemberProfile', {
                   memberId: member.id,
                   memberName: member.name,
@@ -269,22 +410,30 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
           <Text style={[styles.docProgressText, { color: colors.accent.primary }]}>{Math.round((uploadedDocs / totalDocs) * 100)}%</Text>
         </View>
         <View style={styles.docGrid}>
-          {fullDocumentsList.map((doc) => (
+          {fullDocumentsList.map((doc, index) => (
             <DocumentThumbnail
               key={doc.id || doc.type}
               document={doc}
-              onPress={async () => {
-                if (doc.isUploaded) {
-                  showSnack(`${t('documents.viewing')} ${doc.type}...`);
+              index={index}
+              isDeleting={deletingDocId === doc.id}
+              onKebabPress={doc.status !== 'missing' ? handleDocKebabPress : undefined}
+              onPress={() => {
+                if (doc.localUri) {
+                  // Show image preview for documents with a local file
+                  setPreviewDoc(doc);
+                } else if (doc.status === 'missing') {
+                  (async () => {
+                    showSnack(`${t('documents.connecting')} ${doc.type}...`);
+                    const beneficiaryId = members[0]?.id || family?.id;
+                    const result = await DigiLockerService.connectDigiLocker(beneficiaryId, doc.type);
+                    if (result.success) {
+                      showSnack(t('documents.digiSuccess'));
+                    } else {
+                      showSnack(`${t('documents.digiError')}: ${result.error}`);
+                    }
+                  })();
                 } else {
-                  showSnack(`${t('documents.connecting')} ${doc.type}...`);
-                  const beneficiaryId = members[0]?.id || family?.id;
-                  const result = await DigiLockerService.connectDigiLocker(beneficiaryId, doc.type);
-                  if (result.success) {
-                    showSnack(t('documents.digiSuccess'));
-                  } else {
-                    showSnack(`${t('documents.digiError')}: ${result.error}`);
-                  }
+                  showSnack(`${doc.displayName || doc.type} — ${t('documents.uploaded')}`);
                 }
               }}
             />
@@ -357,7 +506,7 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
 
   const renderActionSheet = () => (
     <Portal>
-      <Modal
+      <PaperModal
         visible={actionSheetVisible}
         onDismiss={() => setActionSheetVisible(false)}
         contentContainerStyle={styles.actionSheet}
@@ -401,7 +550,7 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
         >
           {t('common.cancel')}
         </Button>
-      </Modal>
+      </PaperModal>
     </Portal>
   );
 
@@ -473,6 +622,57 @@ const FamilyProfileScreen = ({ family, members, documents, healthRecords, route,
       )}
 
       {renderActionSheet()}
+
+      {/* Document management modals */}
+      <DocumentActionSheet
+        visible={docActionSheetVisible}
+        onDismiss={() => setDocActionSheetVisible(false)}
+        document={selectedDocument}
+        onRename={handleRename}
+        onReplace={handleReplace}
+        onDelete={handleDelete}
+      />
+      <RenameDocumentModal
+        visible={renameModalVisible}
+        onDismiss={() => setRenameModalVisible(false)}
+        document={selectedDocument}
+        onConfirm={handleRenameConfirm}
+      />
+
+      {/* Image Preview Modal */}
+      <RNModal
+        visible={!!previewDoc}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewDoc(null)}
+      >
+        <View style={styles.previewOverlay}>
+          <View style={styles.previewHeader}>
+            <Text style={styles.previewTitle} numberOfLines={1}>
+              {previewDoc?.displayName || previewDoc?.type || 'Document'}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setPreviewDoc(null)}
+              style={styles.previewCloseBtn}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <MaterialCommunityIcons name="close" size={24} color="#FFF" />
+            </TouchableOpacity>
+          </View>
+          {previewDoc?.localUri ? (
+            <Image
+              source={{ uri: previewDoc.localUri }}
+              style={styles.previewImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <View style={styles.previewEmpty}>
+              <MaterialCommunityIcons name="file-document-outline" size={64} color="#FFFFFF80" />
+              <Text style={styles.previewEmptyText}>No preview available</Text>
+            </View>
+          )}
+        </View>
+      </RNModal>
 
       <Snackbar
         visible={snackVisible}
@@ -564,6 +764,55 @@ const styles = StyleSheet.create({
   },
   healthMemberName: { fontSize: 14, fontWeight: '700' },
   healthMemberValues: { ...typography.caption, marginTop: 2 },
+
+  // Document Preview Modal
+  previewOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.92)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  previewHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 54,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    zIndex: 10,
+  },
+  previewTitle: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
+    flex: 1,
+    marginRight: spacing.md,
+  },
+  previewCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  previewImage: {
+    width: Dimensions.get('window').width - 32,
+    height: Dimensions.get('window').height * 0.65,
+  },
+  previewEmpty: {
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  previewEmptyText: {
+    color: '#FFFFFF80',
+    fontSize: 14,
+    fontWeight: '500',
+  },
 });
 
 export default withObservables(['route'], ({ route }) => ({

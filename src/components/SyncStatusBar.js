@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import { View, StyleSheet, Animated } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, borderRadius, typography } from '../theme/theme';
+import { isReduceMotionEnabled, TIMING_MEDIUM } from '../utils/animationConfig';
 
 /**
  * Reusable Sync Status Bar.
@@ -12,6 +13,29 @@ import { spacing, borderRadius, typography } from '../theme/theme';
  */
 export default function SyncStatusBar({ lastSync, pendingCount, isOnline = true }) {
   const { colors, isDark } = useTheme();
+
+  // Slide-down entrance animation
+  const slideAnim = useRef(new Animated.Value(-40)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isReduceMotionEnabled()) {
+      slideAnim.setValue(0);
+      opacityAnim.setValue(1);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        ...TIMING_MEDIUM,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
 
   const formatSyncTime = (dateStr) => {
     if (!dateStr) return 'Never synced';
@@ -42,7 +66,10 @@ export default function SyncStatusBar({ lastSync, pendingCount, isOnline = true 
       };
 
   return (
-    <View style={[styles.container, { backgroundColor: statusColors.bg }]}>
+    <Animated.View style={[
+      styles.container,
+      { backgroundColor: statusColors.bg, transform: [{ translateY: slideAnim }], opacity: opacityAnim },
+    ]}>
       <View style={styles.leftSection}>
         <MaterialCommunityIcons
           name={statusColors.icon}
@@ -61,7 +88,7 @@ export default function SyncStatusBar({ lastSync, pendingCount, isOnline = true 
           </Text>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 

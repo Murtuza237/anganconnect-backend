@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, ScrollView, StyleSheet, StatusBar, TouchableOpacity, Alert } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import { View, ScrollView, StyleSheet, StatusBar, TouchableOpacity, Alert, Animated } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,7 @@ import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
 import SyncService from '../services/SyncService';
+import { isReduceMotionEnabled, SPRING_CONFIG } from '../utils/animationConfig';
 
 const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSyncCount, lastSyncTime }) => {
   const { colors } = useTheme();
@@ -33,6 +34,60 @@ const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSy
   }, [isAuthenticated]);
 
   const upcomingVisits = 0; // Will wire up in Daily Tracking phase
+
+  // ─── Stats card staggered entrance animation ────────────────
+  const CARD_COUNT = 4;
+  const cardOpacities = useRef(
+    Array.from({ length: CARD_COUNT }, () => new Animated.Value(0))
+  ).current;
+  const cardTranslates = useRef(
+    Array.from({ length: CARD_COUNT }, () => new Animated.Value(20))
+  ).current;
+
+  useEffect(() => {
+    if (isReduceMotionEnabled()) {
+      cardOpacities.forEach(v => v.setValue(1));
+      cardTranslates.forEach(v => v.setValue(0));
+      return;
+    }
+    const anims = cardOpacities.map((opacity, i) =>
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 400,
+          delay: i * 80,
+          useNativeDriver: true,
+        }),
+        Animated.timing(cardTranslates[i], {
+          toValue: 0,
+          duration: 400,
+          delay: i * 80,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    Animated.parallel(anims).start();
+  }, []);
+
+  // ─── Quick action scale press animation ─────────────────────
+  const actionScales = useRef(
+    Array.from({ length: 3 }, () => new Animated.Value(1))
+  ).current;
+
+  const handleActionPressIn = (index) => {
+    if (isReduceMotionEnabled()) return;
+    Animated.spring(actionScales[index], {
+      toValue: 0.96,
+      ...SPRING_CONFIG,
+    }).start();
+  };
+  const handleActionPressOut = (index) => {
+    if (isReduceMotionEnabled()) return;
+    Animated.spring(actionScales[index], {
+      toValue: 1,
+      ...SPRING_CONFIG,
+    }).start();
+  };
 
   const displayName = user?.name || 'User';
   const displayCenter = user?.centerName || user?.awcName || 'Anganwadi Kendra';
@@ -66,35 +121,43 @@ const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSy
           </View>
         </View>
 
-        {/* Summary Tiles */}
+        {/* Summary Tiles — staggered entrance animation */}
         <View style={styles.tilesContainer}>
           <View style={styles.tilesRow}>
-            <StatTile
-              icon="account-group"
-              iconColor={colors.primary}
-              value={totalBeneficiariesCount}
-              label={t('home.totalBeneficiaries')}
-            />
-            <StatTile
-              icon="clock-alert-outline"
-              iconColor={colors.warning}
-              value={pendingSyncCount}
-              label={t('home.pendingUpdates')}
-            />
+            <Animated.View style={{ flex: 1, opacity: cardOpacities[0], transform: [{ translateY: cardTranslates[0] }] }}>
+              <StatTile
+                icon="account-group"
+                iconColor={colors.primary}
+                value={totalBeneficiariesCount}
+                label={t('home.totalBeneficiaries')}
+              />
+            </Animated.View>
+            <Animated.View style={{ flex: 1, opacity: cardOpacities[1], transform: [{ translateY: cardTranslates[1] }] }}>
+              <StatTile
+                icon="clock-alert-outline"
+                iconColor={colors.warning}
+                value={pendingSyncCount}
+                label={t('home.pendingUpdates')}
+              />
+            </Animated.View>
           </View>
           <View style={styles.tilesRow}>
-            <StatTile
-              icon="alert-circle"
-              iconColor={colors.danger}
-              value={malnutritionCount}
-              label={t('home.malnutritionAlerts')}
-            />
-            <StatTile
-              icon="calendar-check"
-              iconColor={colors.info}
-              value={upcomingVisits}
-              label={t('home.upcomingVisits')}
-            />
+            <Animated.View style={{ flex: 1, opacity: cardOpacities[2], transform: [{ translateY: cardTranslates[2] }] }}>
+              <StatTile
+                icon="alert-circle"
+                iconColor={colors.danger}
+                value={malnutritionCount}
+                label={t('home.malnutritionAlerts')}
+              />
+            </Animated.View>
+            <Animated.View style={{ flex: 1, opacity: cardOpacities[3], transform: [{ translateY: cardTranslates[3] }] }}>
+              <StatTile
+                icon="calendar-check"
+                iconColor={colors.info}
+                value={upcomingVisits}
+                label={t('home.upcomingVisits')}
+              />
+            </Animated.View>
           </View>
         </View>
 
@@ -115,17 +178,23 @@ const HomeScreenInner = ({ totalBeneficiariesCount, malnutritionCount, pendingSy
               }
             }},
           ].map((action, index) => (
-            <TouchableOpacity 
-              key={index} 
-              style={styles.actionButton}
-              onPress={action.action}
-              activeOpacity={0.7}
+            <Animated.View
+              key={index}
+              style={{ flex: 1, transform: [{ scale: actionScales[index] }] }}
             >
-              <View style={[styles.actionIcon, { backgroundColor: action.color + '15' }]}>
-                <MaterialCommunityIcons name={action.icon} size={26} color={action.color} />
-              </View>
-              <Text style={styles.actionLabel}>{action.label.replace(' ', '\n')}</Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={action.action}
+                onPressIn={() => handleActionPressIn(index)}
+                onPressOut={() => handleActionPressOut(index)}
+                activeOpacity={1}
+              >
+                <View style={[styles.actionIcon, { backgroundColor: action.color + '15' }]}>
+                  <MaterialCommunityIcons name={action.icon} size={26} color={action.color} />
+                </View>
+                <Text style={styles.actionLabel}>{action.label.replace(' ', '\n')}</Text>
+              </TouchableOpacity>
+            </Animated.View>
           ))}
         </View>
 
@@ -196,9 +265,14 @@ const getStyles = (colors) => StyleSheet.create({
   workerName: {
     ...typography.h2,
     marginBottom: 2,
+    // BUG FIX: typography.h2 uses static darkTokens.text.primary (#F0F4F8)
+    // which is invisible on light-mode white card. Override with dynamic color.
+    color: colors.textPrimary,
   },
   centerName: {
     ...typography.bodySmall,
+    // Same fix: ensure dynamic color for light/dark compat
+    color: colors.textSecondary,
   },
   tilesContainer: {
     paddingHorizontal: spacing.md,

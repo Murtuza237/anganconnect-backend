@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, FlatList, StyleSheet, RefreshControl } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, FlatList, StyleSheet, RefreshControl, Animated } from 'react-native';
 import { Text, Searchbar, Chip, FAB, Snackbar, Button } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,9 @@ import syncEmitter from '../../store/syncEmitter';
 import useWorkerType from '../../hooks/useWorkerType';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing, borderRadius, typography, shadows } from '../../theme/theme';
+import { useFocusEffect } from '@react-navigation/native';
+import { isReduceMotionEnabled, SPRING_CONFIG } from '../../utils/animationConfig';
+import SkeletonCard from '../../components/common/SkeletonCard';
 
 const getFilters = (t) => [
   { key: 'all', label: t('communities.all'), icon: 'account-group' },
@@ -31,8 +34,73 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
   const [snackVisible, setSnackVisible] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const { startSync } = useSyncStore();
+  const startSync = useSyncStore((s) => s.startSync); // Granular Zustand selector
   const FILTERS = getFilters(t);
+
+  // ─── Staggered family card entrance animation ────────────
+  const entranceAnims = useRef([]).current;
+  const [animsReady, setAnimsReady] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      // Reset and create animation values for current data
+      entranceAnims.length = 0;
+      families.forEach(() => {
+        entranceAnims.push({
+          opacity: new Animated.Value(0),
+          translateX: new Animated.Value(30),
+        });
+      });
+      setAnimsReady(true);
+
+      if (isReduceMotionEnabled()) {
+        entranceAnims.forEach(a => { a.opacity.setValue(1); a.translateX.setValue(0); });
+        return;
+      }
+
+      const anims = entranceAnims.map((a, i) =>
+        Animated.parallel([
+          Animated.timing(a.opacity, {
+            toValue: 1,
+            duration: 350,
+            delay: i * 60,
+            useNativeDriver: true,
+          }),
+          Animated.timing(a.translateX, {
+            toValue: 0,
+            duration: 350,
+            delay: i * 60,
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      // Only animate first batch to avoid performance drops
+      Animated.parallel(anims.slice(0, 15)).start();
+      
+      // Instantly show the rest without animation so they don't remain invisible
+      entranceAnims.slice(15).forEach(a => {
+        a.opacity.setValue(1);
+        a.translateX.setValue(0);
+      });
+    }, [families.length])
+  );
+
+  // ─── FAB entrance animation ──────────────────────────────
+  const fabScale = useRef(new Animated.Value(0)).current;
+  useFocusEffect(
+    useCallback(() => {
+      if (isReduceMotionEnabled()) {
+        fabScale.setValue(1);
+        return;
+      }
+      fabScale.setValue(0);
+      Animated.spring(fabScale, {
+        toValue: 1,
+        delay: 200,
+        ...SPRING_CONFIG,
+      }).start();
+    }, [])
+  );
 
   // Monitor network state for stale banner
   useEffect(() => {
@@ -193,19 +261,33 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
       <FlatList
         data={filteredFamilies}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <FamilyCard
-            family={item}
-            onPress={() => navigation.navigate('FamilyProfile', {
-              familyId: item.id,
-              familyName: item.headName,
-            })}
-          />
-        )}
+        renderItem={({ item, index }) => {
+          const anim = entranceAnims[index];
+          const animStyle = anim ? {
+            opacity: anim.opacity,
+            transform: [{ translateX: anim.translateX }],
+          } : {};
+          return (
+            <Animated.View style={animStyle}>
+              <FamilyCard
+                family={item}
+                onPress={() => navigation.navigate('FamilyProfile', {
+                  familyId: item.id,
+                  familyName: item.headName,
+                })}
+              />
+            </Animated.View>
+          );
+        }}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        initialNumToRender={8}
+        getItemLayout={(data, index) => ({ length: 90, offset: 90 * index, index })}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -218,13 +300,15 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
         }
       />
 
-      <FAB
-        icon="plus"
-        label={t('communities.addFamily')}
-              style={[styles.fab, { backgroundColor: colors.accent.primary }]}
-              color={colors.text.inverse}
-              onPress={() => setSnackVisible(true)}
-            />
+      <Animated.View style={[styles.fabContainer, { transform: [{ scale: fabScale }] }]}>
+        <FAB
+          icon="plus"
+          label={t('communities.addFamily')}
+          style={[styles.fab, { backgroundColor: colors.accent.primary }]}
+          color={colors.text.inverse}
+          onPress={() => setSnackVisible(true)}
+        />
+      </Animated.View>
       
             <Snackbar
               visible={snackVisible}
@@ -242,7 +326,7 @@ const FamilyListInner = ({ families, villageName, searchQuery, activeFilter, onS
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  listContent: { paddingBottom: 100 },
+  listContent: { paddingBottom: 80 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -284,7 +368,8 @@ const styles = StyleSheet.create({
   filterChipTextActive: {},
   resultsHeader: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   resultsText: { ...typography.caption, fontSize: 12 },
-  fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, borderRadius: borderRadius.xl },
+  fabContainer: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, zIndex: 10 },
+  fab: { borderRadius: borderRadius.xl },
   snackbar: { marginBottom: 80 },
 });
 

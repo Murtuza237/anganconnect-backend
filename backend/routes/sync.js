@@ -50,7 +50,9 @@ const mapToClient = (table, record) => {
   if (table === 'documents') return {
     ...base, beneficiary_id: record.beneficiaryId, family_id: record.familyId,
     doc_type: record.docType, local_uri: record.localUri, cloud_url: record.cloudUrl,
-    file_name: record.fileName, file_size: record.fileSize, uploaded_by: record.uploadedBy,
+    file_name: record.fileName, document_name: record.documentName,
+    file_size: record.fileSize, uploaded_by: record.uploadedBy,
+    source: record.source, is_digilocker_verified: record.isDigiLockerVerified,
     is_uploaded: record.isUploaded
   };
 
@@ -90,7 +92,9 @@ const mapToBackend = (table, record, awcCode) => {
   if (table === 'documents') return {
     ...base, beneficiaryId: record.beneficiary_id, familyId: record.family_id,
     docType: record.doc_type, localUri: record.local_uri, cloudUrl: record.cloud_url,
-    fileName: record.file_name, fileSize: record.file_size, uploadedBy: record.uploaded_by,
+    fileName: record.file_name, documentName: record.document_name,
+    fileSize: record.file_size, uploadedBy: record.uploaded_by,
+    source: record.source, isDigiLockerVerified: record.is_digilocker_verified,
     isUploaded: record.is_uploaded
   };
 
@@ -121,9 +125,11 @@ router.get('/pull', [authenticateToken, enforceAWCScope], async (req, res) => {
       for (const record of records) {
         if (record.isDeleted) {
           deleted.push(record._id);
-        } else if (lastPulledAt === 0 || new Date(record.createdAt).getTime() > lastPulledAt) {
+        } else if (lastPulledAt === 0) {
+          // Full initial sync
           created.push(mapToClient(tableName, record));
         } else {
+          // Incremental sync: send as updated (client handles this via sendCreatedAsUpdated)
           updated.push(mapToClient(tableName, record));
         }
       }

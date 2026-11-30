@@ -151,6 +151,7 @@ export default function MainTabNavigator() {
         options={{
           tabBarLabel: 'Communities',
           headerShown: false,
+          lazy: true,
           tabBarIcon: ({ color, size }) => (
             <CommunitiesIconWithBadge color={color} size={size} />
           ),
@@ -162,6 +163,7 @@ export default function MainTabNavigator() {
         options={{
           tabBarLabel: 'Health',
           headerShown: false,
+          lazy: true,
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="heart-pulse" size={size} color={color} />
           ),
@@ -173,6 +175,7 @@ export default function MainTabNavigator() {
         options={{
           tabBarLabel: 'Daily Tracking',
           headerTitle: 'Daily Tracking',
+          lazy: true,
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="clipboard-check" size={size} color={color} />
           ),
@@ -184,6 +187,7 @@ export default function MainTabNavigator() {
         options={{
           tabBarLabel: 'Profile',
           headerShown: false,
+          lazy: true,
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="account-cog" size={size} color={color} />
           ),

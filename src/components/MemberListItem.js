@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { View, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, borderRadius, typography } from '../theme/theme';
+import { isReduceMotionEnabled, TIMING_MEDIUM } from '../utils/animationConfig';
 
 const getCategoryLabel = (category) => {
   switch (category) {
@@ -43,11 +44,43 @@ const getNutritionBadgeStyle = (status, colors) => {
   }
 };
 
-export default function MemberListItem({ member, onPress, expanded }) {
+export default React.memo(function MemberListItem({ member, onPress, expanded }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const nutritionBadge = getNutritionBadgeStyle(member.nutritionStatus, colors);
   const catColor = getCategoryColor(member.category, colors);
+
+  // ─── Accordion animation ─────────────────────────────────
+  const expandAnim = useRef(new Animated.Value(expanded ? 1 : 0)).current;
+  const [contentHeight, setContentHeight] = useState(0);
+  const chevronRotation = expandAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg'],
+  });
+
+  useEffect(() => {
+    if (isReduceMotionEnabled()) {
+      expandAnim.setValue(expanded ? 1 : 0);
+      return;
+    }
+    Animated.timing(expandAnim, {
+      toValue: expanded ? 1 : 0,
+      duration: 300,
+      useNativeDriver: false, // maxHeight cannot use native driver
+    }).start();
+  }, [expanded]);
+
+  const onContentLayout = useCallback((e) => {
+    const h = e.nativeEvent.layout.height;
+    if (h > 0 && h !== contentHeight) {
+      setContentHeight(h);
+    }
+  }, [contentHeight]);
+
+  const animatedMaxHeight = expandAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, contentHeight || 200],
+  });
 
   return (
     <TouchableOpacity
@@ -88,15 +121,19 @@ export default function MemberListItem({ member, onPress, expanded }) {
           </View>
         </View>
 
-        <MaterialCommunityIcons
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={20}
-          color={colors.text.disabled}
-        />
+        <Animated.View style={{ transform: [{ rotate: chevronRotation }] }}>
+          <MaterialCommunityIcons
+            name="chevron-down"
+            size={20}
+            color={colors.text.disabled}
+          />
+        </Animated.View>
       </View>
 
-      {/* Expanded health details */}
-      {expanded && member.category === 'child_0_5' && (
+      {/* Expanded health details — animated */}
+      <Animated.View style={{ maxHeight: animatedMaxHeight, overflow: 'hidden' }}>
+        <View onLayout={onContentLayout}>
+      {member.category === 'child_0_5' && (
         <View style={styles.expandedContainer}>
           <View style={styles.healthGrid}>
             <View style={styles.healthItem}>
@@ -118,7 +155,7 @@ export default function MemberListItem({ member, onPress, expanded }) {
         </View>
       )}
 
-      {expanded && member.category === 'pregnant' && (
+      {member.category === 'pregnant' && (
         <View style={styles.expandedContainer}>
           <View style={styles.healthGrid}>
             <View style={styles.healthItem}>
@@ -139,9 +176,19 @@ export default function MemberListItem({ member, onPress, expanded }) {
           </View>
         </View>
       )}
+        </View>
+      </Animated.View>
     </TouchableOpacity>
   );
-}
+}, (prevProps, nextProps) => {
+  // Custom comparator for React.memo
+  return (
+    prevProps.member.id === nextProps.member.id &&
+    prevProps.member.name === nextProps.member.name &&
+    prevProps.member.nutritionStatus === nextProps.member.nutritionStatus &&
+    prevProps.expanded === nextProps.expanded
+  );
+});
 
 const getStyles = (colors) => StyleSheet.create({
   container: {

@@ -16,6 +16,7 @@ class SyncService {
 
       await synchronize({
         database,
+        sendCreatedAsUpdated: true,
         pullChanges: async ({ lastPulledAt, schemaVersion, migration }) => {
           const timestamp = lastPulledAt || 0;
           const { data } = await ApiClient.get(`/sync/pull?lastPulledAt=${timestamp}`);

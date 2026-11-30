@@ -1,15 +1,78 @@
-import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
+/**
+ * DocumentThumbnail — Document card with kebab menu for edit/delete actions.
+ * 
+ * Features:
+ * - Three-dot kebab icon (⋮) on top-right
+ * - Staggered fade-in + translateX entrance animation
+ * - Shows upload status, thumbnail, and document name
+ */
+import React, { useRef, useEffect } from 'react';
+import { View, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, borderRadius, shadows, typography } from '../theme/theme';
+import { isReduceMotionEnabled } from '../utils/animationConfig';
 
-export default function DocumentThumbnail({ document, onPress }) {
+export default function DocumentThumbnail({ document, onPress, onKebabPress, index = 0, isDeleting = false }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const isUploaded = document.status === 'uploaded';
+  const isEmpty = document.status === 'missing';
+
+  // ─── Entrance animation ───────────────────────────────────
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+
+  // ─── Delete exit animation ────────────────────────────────
+  const deleteSlide = useRef(new Animated.Value(0)).current;
+  const deleteOpacity = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (isReduceMotionEnabled()) {
+      fadeAnim.setValue(1);
+      slideAnim.setValue(0);
+      return;
+    }
+    const delay = index * 60;
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        delay,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        delay,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  // Trigger exit animation when isDeleting becomes true
+  useEffect(() => {
+    if (isDeleting) {
+      if (isReduceMotionEnabled()) {
+        deleteOpacity.setValue(0);
+        return;
+      }
+      Animated.parallel([
+        Animated.timing(deleteSlide, {
+          toValue: 100,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.timing(deleteOpacity, {
+          toValue: 0,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [isDeleting]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
@@ -18,24 +81,46 @@ export default function DocumentThumbnail({ document, onPress }) {
   };
 
   return (
-    <TouchableOpacity
-      style={styles.container}
-      onPress={onPress}
-      activeOpacity={0.7}
+    <Animated.View
+      style={[
+        styles.container,
+        {
+          opacity: Animated.multiply(fadeAnim, deleteOpacity),
+          transform: [
+            { translateX: Animated.add(slideAnim, deleteSlide) },
+          ],
+        },
+      ]}
     >
-      <View style={[
-        styles.card,
-        !isUploaded && styles.cardMissing,
-      ]}>
+      <TouchableOpacity
+        style={[
+          styles.card,
+          !isUploaded && !isEmpty && styles.cardPending,
+          isEmpty && styles.cardMissing,
+        ]}
+        onPress={onPress}
+        activeOpacity={0.7}
+      >
+        {/* Kebab menu — only for non-empty documents */}
+        {!isEmpty && onKebabPress && (
+          <TouchableOpacity
+            style={styles.kebabButton}
+            onPress={() => onKebabPress(document)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <MaterialCommunityIcons name="dots-vertical" size={18} color={colors.text.secondary} />
+          </TouchableOpacity>
+        )}
+
         {/* Status indicator */}
         <View style={[
           styles.statusBadge,
-          { backgroundColor: isUploaded ? colors.successLight : colors.warningLight },
+          { backgroundColor: isUploaded ? colors.successLight : isEmpty ? colors.warningLight : colors.status.pending.bg },
         ]}>
           <MaterialCommunityIcons
-            name={isUploaded ? 'check-circle' : 'alert-circle-outline'}
+            name={isUploaded ? 'check-circle' : isEmpty ? 'alert-circle-outline' : 'clock-outline'}
             size={14}
-            color={isUploaded ? colors.success : colors.warning}
+            color={isUploaded ? colors.success : isEmpty ? colors.warning : colors.status.pending.fg}
           />
         </View>
 
@@ -60,22 +145,24 @@ export default function DocumentThumbnail({ document, onPress }) {
 
         {/* Label */}
         <Text style={styles.label} numberOfLines={2}>
-          {document.type}
+          {document.displayName || document.type || document.docType || 'Document'}
         </Text>
 
         {/* Upload info */}
         {isUploaded ? (
           <Text style={styles.dateText}>
-            {formatDate(document.uploadedAt)}
+            {formatDate(document.uploadedAt || document.created_at)}
           </Text>
-        ) : (
+        ) : isEmpty ? (
           <View style={styles.uploadPrompt}>
             <MaterialCommunityIcons name="cloud-upload-outline" size={12} color={colors.secondary} />
             <Text style={styles.uploadText}>Upload</Text>
           </View>
+        ) : (
+          <Text style={[styles.dateText, { color: colors.status.pending.fg }]}>Pending</Text>
         )}
-      </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -94,15 +181,31 @@ const getStyles = (colors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.default,
   },
+  cardPending: {
+    borderWidth: 1,
+    borderColor: colors.status.pending.fg,
+    borderStyle: 'dashed',
+  },
   cardMissing: {
     borderWidth: 1.5,
     borderColor: colors.status.mam.fg,
     backgroundColor: colors.bg.elevated,
   },
+  kebabButton: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+  },
   statusBadge: {
     position: 'absolute',
     top: 6,
-    right: 6,
+    left: 6,
     width: 22,
     height: 22,
     borderRadius: 11,
@@ -117,6 +220,7 @@ const getStyles = (colors) => StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
     overflow: 'hidden',
+    marginTop: spacing.xs,
   },
   thumbnailImage: {
     width: '100%',

@@ -5,7 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, borderRadius, shadows, typography } from '../theme/theme';
 
-export default function StatTile({ icon, iconColor, value, label, bgColor }) {
+export default React.memo(function StatTile({ icon, iconColor, value, label, bgColor }) {
   const { colors } = useTheme();
   const themeIconColor = iconColor || colors.accent.primary;
 
@@ -26,7 +26,7 @@ export default function StatTile({ icon, iconColor, value, label, bgColor }) {
       <Text style={[styles.label, { color: colors.text.secondary }]} numberOfLines={2}>{label}</Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

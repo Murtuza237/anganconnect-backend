@@ -15,8 +15,11 @@ export default class Document extends Model {
   @field('local_uri') localUri;
   @field('cloud_url') cloudUrl;
   @field('file_name') fileName;
+  @field('document_name') documentName;
   @field('file_size') fileSize;
   @field('uploaded_by') uploadedBy;
+  @field('source') source;
+  @field('is_digilocker_verified') isDigiLockerVerified;
   @field('is_uploaded') isUploaded;
   @field('is_synced') isSynced;
   @field('is_deleted') isDeleted;
@@ -25,6 +28,16 @@ export default class Document extends Model {
 
   @relation('beneficiaries', 'beneficiary_id') beneficiary;
   @relation('families', 'family_id') family;
+
+  /** Whether the document originated from DigiLocker (read-only) */
+  get isDigiLocker() {
+    return this.isDigiLockerVerified === true || this.source === 'digilocker';
+  }
+
+  /** User-facing name: prefers documentName, falls back to fileName, then docType label */
+  get displayName() {
+    return this.documentName || this.fileName || this.docTypeLabel;
+  }
 
   get isLocalOnly() {
     return !!this.localUri && !this.cloudUrl;

@@ -6,14 +6,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, borderRadius, typography, shadows } from '../theme/theme';
 
-export default function FamilyCard({ family, onPress }) {
+export default React.memo(function FamilyCard({ family, onPress }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const getInitials = (name) => {
-    const parts = name.split(' ');
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase();
-  };
 
   const maskMobile = (mobile) => {
     if (!mobile) return '';
@@ -105,6 +100,23 @@ export default function FamilyCard({ family, onPress }) {
       />
     </TouchableOpacity>
   );
+}, (prevProps, nextProps) => {
+  // Custom comparator — only re-render when meaningful data changes
+  return (
+    prevProps.family.id === nextProps.family.id &&
+    prevProps.family.headName === nextProps.family.headName &&
+    prevProps.family.hasMalnutrition === nextProps.family.hasMalnutrition &&
+    prevProps.family.memberCount === nextProps.family.memberCount &&
+    prevProps.family.malnutritionType === nextProps.family.malnutritionType
+  );
+});
+
+// Pure utility: extract initials from name (moved outside component for memoization)
+function getInitials(name) {
+  if (!name) return '?';
+  const parts = name.split(' ');
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.substring(0, 2).toUpperCase();
 }
 
 const getStyles = (colors) => StyleSheet.create({

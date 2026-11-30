@@ -204,6 +204,10 @@ const HealthTrackerInner = ({ beneficiaries, healthRecords }) => {
         keyExtractor={item => item.member.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        removeClippedSubviews={true}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        initialNumToRender={8}
         renderItem={({ item }) => (
           <BulkMeasurementItem 
             member={item.member} 

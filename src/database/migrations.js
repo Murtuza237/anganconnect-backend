@@ -99,5 +99,16 @@ export default schemaMigrations({
         }),
       ],
     },
+    {
+      toVersion: 8,
+      steps: [
+        addColumns({
+          table: 'documents',
+          columns: [
+            { name: 'document_name', type: 'string', isOptional: true },
+          ],
+        }),
+      ],
+    },
   ],
 });

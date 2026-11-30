@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 7,
+  version: 8,
   tables: [
     tableSchema({
       name: 'families',
@@ -89,6 +89,7 @@ export const schema = appSchema({
         { name: 'local_uri', type: 'string', isOptional: true },
         { name: 'cloud_url', type: 'string', isOptional: true },
         { name: 'file_name', type: 'string', isOptional: true },
+        { name: 'document_name', type: 'string', isOptional: true },
         { name: 'file_size', type: 'number', isOptional: true },
         { name: 'uploaded_by', type: 'string' },
         { name: 'source', type: 'string', isOptional: true },

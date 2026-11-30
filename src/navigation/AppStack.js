@@ -11,12 +11,20 @@ export default function AppStack() {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right',
+        animation: 'fade',
       }}
     >
       <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-      <Stack.Screen name="AddBeneficiary" component={AddBeneficiaryScreen} />
-      <Stack.Screen name="RecordHealthData" component={RecordHealthDataScreen} />
+      <Stack.Screen
+        name="AddBeneficiary"
+        component={AddBeneficiaryScreen}
+        options={{ animation: 'slide_from_bottom' }}
+      />
+      <Stack.Screen
+        name="RecordHealthData"
+        component={RecordHealthDataScreen}
+        options={{ animation: 'slide_from_bottom' }}
+      />
     </Stack.Navigator>
   );
 }

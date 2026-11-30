@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Alert } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, ScrollView, Alert, Animated } from 'react-native';
 import { Text, Switch, TextInput, Button, Snackbar } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { withObservables } from '@nozbe/watermelondb/react';
@@ -10,6 +10,7 @@ import { useTheme } from '../theme/ThemeContext';
 import useAuthStore from '../store/authStore';
 import useWorkerType from '../hooks/useWorkerType';
 import { spacing, borderRadius, typography } from '../theme/theme';
+import { isReduceMotionEnabled, SPRING_CONFIG } from '../utils/animationConfig';
 
 const DailyTrackingInner = ({ dailyRecord, totalChildren, awcCode }) => {
   const { colors } = useTheme();
@@ -22,6 +23,30 @@ const DailyTrackingInner = ({ dailyRecord, totalChildren, awcCode }) => {
   const [snack, setSnack] = useState(dailyRecord?.snackCount ? String(dailyRecord.snackCount) : '');
   const [loading, setLoading] = useState(false);
   const [snackMsg, setSnackMsg] = useState('');
+
+  // ─── Entrance animation ───────────────────────────────────
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.95)).current;
+
+  useEffect(() => {
+    if (isReduceMotionEnabled()) {
+      fadeAnim.setValue(1);
+      scaleAnim.setValue(1);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        delay: 50,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        ...SPRING_CONFIG,
+      }),
+    ]).start();
+  }, []);
 
   // Update local state if observable changes (e.g. from sync)
   useEffect(() => {
@@ -93,7 +118,10 @@ const DailyTrackingInner = ({ dailyRecord, totalChildren, awcCode }) => {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.bg.screen }]} contentContainerStyle={styles.content}>
+    <Animated.ScrollView
+      style={[styles.container, { backgroundColor: colors.bg.screen, opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}
+      contentContainerStyle={styles.content}
+    >
       <View style={styles.header}>
         <Text style={[styles.dateTitle, { color: colors.text.primary }]}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
         <Text style={[styles.subtitle, { color: colors.text.secondary }]}>{labels.location} ({awcCode})</Text>
@@ -169,7 +197,7 @@ const DailyTrackingInner = ({ dailyRecord, totalChildren, awcCode }) => {
       <Snackbar visible={!!snackMsg} onDismiss={() => setSnackMsg('')} duration={3000}>
         {snackMsg}
       </Snackbar>
-    </ScrollView>
+    </Animated.ScrollView>
   );
 };
 

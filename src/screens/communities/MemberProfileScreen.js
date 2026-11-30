@@ -1,12 +1,15 @@
-import React, { useState, useMemo } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity, Image, Alert, Dimensions } from 'react-native';
-import { Text, Button, Snackbar, Divider } from 'react-native-paper';
+import React, { useState, useMemo, useCallback } from 'react';
+import { View, ScrollView, StyleSheet, TouchableOpacity, Image, Alert, Dimensions, Modal as RNModal } from 'react-native';
+import { Text, Button, Snackbar, Divider, Modal as PaperModal } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { withObservables } from '@nozbe/watermelondb/react';
 import { Q } from '@nozbe/watermelondb';
 import { database } from '../../database';
 import AppCard from '../../components/AppCard';
+import DocumentThumbnail from '../../components/DocumentThumbnail';
+import DocumentActionSheet from '../../components/DocumentActionSheet';
+import RenameDocumentModal from '../../components/RenameDocumentModal';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing, borderRadius, shadows, typography } from '../../theme/theme';
 import { formatMeasurement, formatAge } from '../../utils/formatMeasurement';
@@ -189,6 +192,13 @@ const MemberProfileInner = ({ member, healthRecords, documents }) => {
   const [snackMessage, setSnackMessage] = useState('');
   const catConfig = getCategoryConfig(member?.category);
 
+  // ─── Document management state ────────────────────────────
+  const [selectedDocument, setSelectedDocument] = useState(null);
+  const [docActionSheetVisible, setDocActionSheetVisible] = useState(false);
+  const [renameModalVisible, setRenameModalVisible] = useState(false);
+  const [deletingDocId, setDeletingDocId] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
   const showSnack = (msg) => {
     setSnackMessage(msg);
     setSnackVisible(true);
@@ -266,6 +276,105 @@ const MemberProfileInner = ({ member, healthRecords, documents }) => {
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   });
   const hasThisMonthRecord = currentMonthRecords.length > 0;
+
+  // ─── Document action handlers ─────────────────────────────
+  const handleDocKebabPress = useCallback((doc) => {
+    const wmDoc = documents.find(d => d.id === doc.id);
+    if (wmDoc) {
+      setSelectedDocument(wmDoc);
+      setDocActionSheetVisible(true);
+    }
+  }, [documents]);
+
+  const handleRename = useCallback((doc) => {
+    setSelectedDocument(doc);
+    setRenameModalVisible(true);
+  }, []);
+
+  const handleRenameConfirm = useCallback(async (newName) => {
+    if (!selectedDocument) return;
+    try {
+      await database.write(async () => {
+        await selectedDocument.update(d => {
+          d.documentName = newName;
+          d.isSynced = false;
+        });
+      });
+    } catch (err) {
+      showSnack(t('common.error'));
+    }
+  }, [selectedDocument, t]);
+
+  const handleReplace = useCallback(async (doc) => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.length > 0) {
+        const asset = result.assets[0];
+        const newFileName = asset.fileName || `doc_${Date.now()}.jpg`;
+        Alert.alert(
+          t('documents.replaceFile'),
+          t('documents.replaceConfirm', { current: doc.displayName || doc.fileName || doc.docType, new: newFileName }),
+          [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('common.save'),
+              onPress: async () => {
+                try {
+                  await database.write(async () => {
+                    await doc.update(d => {
+                      d.localUri = asset.uri;
+                      d.fileName = newFileName;
+                      d.fileSize = asset.fileSize || 0;
+                      d.isUploaded = false;
+                      d.isSynced = false;
+                    });
+                  });
+                  showSnack(t('documents.queuedForUpload'));
+                } catch (err) {
+                  showSnack(t('common.error'));
+                }
+              },
+            },
+          ]
+        );
+      }
+    } catch (err) {
+      showSnack(t('common.error'));
+    }
+  }, [t]);
+
+  const handleDelete = useCallback((doc) => {
+    const docName = doc.displayName || doc.fileName || doc.docType;
+    Alert.alert(
+      t('documents.confirmDelete'),
+      t('documents.confirmDeleteMessage', { name: docName }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('documents.delete'),
+          style: 'destructive',
+          onPress: async () => {
+            setDeletingDocId(doc.id);
+            setTimeout(async () => {
+              try {
+                await database.write(async () => {
+                  await doc.markAsDeleted();
+                });
+                showSnack(t('documents.documentDeleted'));
+              } catch (err) {
+                showSnack(t('common.error'));
+              }
+              setDeletingDocId(null);
+            }, 280);
+          },
+        },
+      ]
+    );
+  }, [t]);
 
   const handleAddDocument = async () => {
     try {
@@ -575,22 +684,34 @@ const MemberProfileInner = ({ member, healthRecords, documents }) => {
             </View>
           ) : (
             <View style={styles.documentsGrid}>
-              {documents.map((doc) => (
-                <TouchableOpacity
+              {documents.map((doc, index) => (
+                <DocumentThumbnail
                   key={doc.id}
-                  style={[styles.docThumbnail, { backgroundColor: colors.bg.elevated, borderColor: colors.border.default }]}
-                  onPress={() => showSnack(`${t('documents.viewing') || 'Viewing'} ${doc.docType}...`)}
-                >
-                  <View style={[styles.docIconContainer, { backgroundColor: colors.status.info.bg }]}>
-                    <MaterialCommunityIcons
-                      name={doc.localUri ? 'file-image' : 'file-document'}
-                      size={28}
-                      color={colors.status.info.fg}
-                    />
-                  </View>
-                  <Text style={[styles.docName, { color: colors.text.primary }]} numberOfLines={1}>{doc.docType || doc.fileName || 'Document'}</Text>
-                  <Text style={[styles.docDate, { color: colors.text.secondary }]}>{formatDate(doc.createdAt)}</Text>
-                </TouchableOpacity>
+                  document={{
+                    ...doc._raw,
+                    id: doc.id,
+                    type: doc.docType,
+                    localUri: doc.localUri,
+                    displayName: doc.displayName,
+                    icon: doc.localUri ? 'file-image' : 'file-document',
+                    status: doc.isUploaded ? 'uploaded' : 'pending',
+                    isUploaded: doc.isUploaded,
+                    isDigiLockerVerified: doc.isDigiLockerVerified,
+                    source: doc.source,
+                    fileName: doc.fileName,
+                    docType: doc.docType,
+                  }}
+                  index={index}
+                  isDeleting={deletingDocId === doc.id}
+                  onKebabPress={handleDocKebabPress}
+                  onPress={() => {
+                    if (doc.localUri) {
+                      setPreviewDoc(doc);
+                    } else {
+                      showSnack(`${doc.displayName || doc.docType} — ${t('documents.uploaded')}`);
+                    }
+                  }}
+                />
               ))}
             </View>
           )}
@@ -646,6 +767,57 @@ const MemberProfileInner = ({ member, healthRecords, documents }) => {
           </AppCard>
         )}
       </ScrollView>
+
+      {/* Document management modals */}
+      <DocumentActionSheet
+        visible={docActionSheetVisible}
+        onDismiss={() => setDocActionSheetVisible(false)}
+        document={selectedDocument}
+        onRename={handleRename}
+        onReplace={handleReplace}
+        onDelete={handleDelete}
+      />
+      <RenameDocumentModal
+        visible={renameModalVisible}
+        onDismiss={() => setRenameModalVisible(false)}
+        document={selectedDocument}
+        onConfirm={handleRenameConfirm}
+      />
+
+      {/* Image Preview Modal */}
+      <RNModal
+        visible={!!previewDoc}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewDoc(null)}
+      >
+        <View style={styles.previewOverlay}>
+          <View style={styles.previewHeader}>
+            <Text style={styles.previewTitle} numberOfLines={1}>
+              {previewDoc?.displayName || previewDoc?.type || previewDoc?.docType || 'Document'}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setPreviewDoc(null)}
+              style={styles.previewCloseBtn}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <MaterialCommunityIcons name="close" size={24} color="#FFF" />
+            </TouchableOpacity>
+          </View>
+          {previewDoc?.localUri ? (
+            <Image
+              source={{ uri: previewDoc.localUri }}
+              style={styles.previewImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <View style={styles.previewEmpty}>
+              <MaterialCommunityIcons name="file-document-outline" size={64} color="#FFFFFF80" />
+              <Text style={styles.previewEmptyText}>No preview available</Text>
+            </View>
+          )}
+        </View>
+      </RNModal>
 
       <Snackbar
         visible={snackVisible}
@@ -800,6 +972,55 @@ const styles = StyleSheet.create({
   editIconBtn: { padding: 4 },
   snackbar: { marginBottom: 80 },
   addMeasurementBtn: { marginTop: spacing.md, borderRadius: borderRadius.md },
+
+  // Document Preview Modal
+  previewOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.92)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  previewHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 54,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    zIndex: 10,
+  },
+  previewTitle: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
+    flex: 1,
+    marginRight: spacing.md,
+  },
+  previewCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  previewImage: {
+    width: Dimensions.get('window').width - 32,
+    height: Dimensions.get('window').height * 0.65,
+  },
+  previewEmpty: {
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  previewEmptyText: {
+    color: '#FFFFFF80',
+    fontSize: 14,
+    fontWeight: '500',
+  },
 });
 
 // ─── WatermelonDB observable wrapper ─────────────────────
